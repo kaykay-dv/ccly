@@ -9,6 +9,7 @@ ccly serves the admin at `/__APP_NAME__/m/`, the OpenAPI document at `/api/docs/
 Sphinx documentation lives in `docs/` and uses the Read the Docs theme. Whenever a change is made, the documentation must be updated as well. Rebuild it from this directory:
 
 ```bash
+pip install -r docs/requirements.txt
 sphinx-build -b html docs docs/_build/html
 ```
 

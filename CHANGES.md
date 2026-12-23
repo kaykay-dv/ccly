@@ -5,6 +5,7 @@
 ### Packaging
 
 - Build ccly and generated apps with setuptools instead of hatchling.
+- Sphinx and the Read the Docs theme are no longer package dependencies. Generated apps install them from `docs/requirements.txt`.
 
 ### Configuration
 

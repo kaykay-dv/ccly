@@ -41,6 +41,10 @@ def test_create_writes_a_package(tmp_path, monkeypatch):
     assert "Whenever a change is made, the documentation must be updated" in (
         package / "AGENTS.md"
     ).read_text(encoding="utf-8")
+    assert "sphinx" not in pyproject
+    requirements = (package / "docs" / "requirements.txt").read_text(encoding="utf-8")
+    assert "sphinx>=7" in requirements
+    assert "sphinx-rtd-theme>=3" in requirements
     conf = (package / "docs" / "conf.py").read_text(encoding="utf-8")
     assert 'html_theme = "sphinx_rtd_theme"' in conf
     built = (package / "docs" / "_build" / "html" / "index.html").read_text(encoding="utf-8")

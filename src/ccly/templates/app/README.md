@@ -15,4 +15,4 @@ Put deployment-wide values, such as an external API URL, `CCLY_LOGO`, or `env("C
 
 `AGENTS.md` describes how to develop this app with ccly.
 
-Documentation is in `docs/` (Sphinx, Read the Docs theme). HTML is written to `docs/_build/html/`.
+Documentation is in `docs/` (Sphinx, Read the Docs theme). Install the build tools with `pip install -r docs/requirements.txt`. HTML is written to `docs/_build/html/`.

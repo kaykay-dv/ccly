@@ -65,8 +65,15 @@ def create_app(
 
 
 def _build_docs(destination: Path) -> int:
-    from sphinx.cmd.build import build_main
-
+    try:
+        from sphinx.cmd.build import build_main
+    except ImportError:
+        print(
+            "Sphinx is not installed. Documentation was not built. "
+            "Install it with: pip install -r docs/requirements.txt",
+            file=sys.stderr,
+        )
+        return 0
     source = destination / "docs"
     output = source / "_build" / "html"
     status = build_main(["-q", "-b", "html", str(source), str(output)])
