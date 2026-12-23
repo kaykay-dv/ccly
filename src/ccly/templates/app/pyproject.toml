@@ -18,3 +18,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 __APP_NAME__ = ["static/**/*"]
+
+[project.optional-dependencies]
+wsgi = ["gunicorn>=23"]
+asgi = ["uvicorn>=0.32"]

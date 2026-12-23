@@ -46,7 +46,19 @@ ccly runserver
 
 ## Create an app
 
-`ccly create` writes a src-layout package, including `AGENTS.md` and a Sphinx project that uses the Read the Docs theme. The HTML is built into `docs/_build/html/`. The app includes `GET /bulletin/health/`, which returns the JSON string `"OK"`.
+`ccly create` writes a src-layout package, including `AGENTS.md` and a Sphinx project that uses the Read the Docs theme. The HTML is built into `docs/_build/html/`. The app includes `GET /bulletin/health/`, which returns the JSON string `"OK"`. It also writes `wsgi.py` and `asgi.py` for gunicorn and uvicorn. Those servers are optional extras and are not installed by default:
+
+```bash
+pip install -e ".[wsgi]"
+pip install -e ".[asgi]"
+```
+
+From the site directory, where the `.env` file lives:
+
+```bash
+gunicorn bulletin.wsgi:application
+uvicorn bulletin.asgi:application
+```
 
 ## Start a site
 

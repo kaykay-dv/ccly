@@ -28,6 +28,15 @@ def test_create_writes_a_package(tmp_path, monkeypatch):
     assert 'build-backend = "setuptools.build_meta"' in pyproject
     assert 'where = ["src"]' in pyproject
     assert 'my_app = ["static/**/*"]' in pyproject
+    assert 'wsgi = ["gunicorn>=23"]' in pyproject
+    assert 'asgi = ["uvicorn>=0.32"]' in pyproject
+    dependencies = pyproject.split("dependencies = [", 1)[1].split("]", 1)[0]
+    assert "gunicorn" not in dependencies
+    assert "uvicorn" not in dependencies
+    wsgi = (package / "src" / "my_app" / "wsgi.py").read_text(encoding="utf-8")
+    asgi = (package / "src" / "my_app" / "asgi.py").read_text(encoding="utf-8")
+    assert "from ccly.project.wsgi import application" in wsgi
+    assert "from ccly.project.asgi import application" in asgi
     apps = (package / "src" / "my_app" / "apps.py").read_text(encoding="utf-8")
     assert f"class {config_class_name('my_app')}(" in apps
     assert 'name = "my_app"' in apps

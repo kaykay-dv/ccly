@@ -31,6 +31,20 @@ ccly runserver
 
 Pass other Django commands through ccly as well: `ccly makemigrations`, `ccly shell`, `ccly check`, `ccly createsuperuser`.
 
+gunicorn and uvicorn are optional extras, not installed by `pip install -e .`. Install them from this directory:
+
+```bash
+pip install -e ".[wsgi]"
+pip install -e ".[asgi]"
+```
+
+Then, from the site directory:
+
+```bash
+gunicorn __APP_NAME__.wsgi:application
+uvicorn __APP_NAME__.asgi:application
+```
+
 ## Where code goes
 
 - Models belong in `src/__APP_NAME__/models.py`. After changing them, run `ccly makemigrations __APP_NAME__` and commit the migration files under `src/__APP_NAME__/migrations/`.
