@@ -12,6 +12,10 @@
 
 - `CCLY_STATIC_ROOT` sets the directory `collectstatic` writes. The default is `staticfiles` in the site directory.
 
+### URLs
+
+- Each app's `urls` module is included at `/`. Admin stays at `/<app_name>/m/`. The generated healthcheck stays at `/<app_name>/health/`.
+
 ## 0.1.0
 
 ### Admin

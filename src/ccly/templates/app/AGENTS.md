@@ -2,7 +2,7 @@
 
 This repository is a Django app packaged for PyPI. It is loaded by [ccly](https://github.com/kaykay-dv/ccly), which owns the Django project. Do not add a project, a `manage.py`, or a second settings module for the site.
 
-ccly serves the admin at `/__APP_NAME__/m/`, the OpenAPI document at `/api/docs/`, and this app at `/__APP_NAME__/`.
+ccly serves the admin at `/__APP_NAME__/m/` and the OpenAPI document at `/api/docs/`. This app's `urls.py` is included at `/`.
 
 ## Documentation
 
@@ -49,7 +49,7 @@ uvicorn __APP_NAME__.asgi:application
 
 - Models belong in `src/__APP_NAME__/models.py`. After changing them, run `ccly makemigrations __APP_NAME__` and commit the migration files under `src/__APP_NAME__/migrations/`.
 - Register models with the admin in `admin.py`.
-- HTTP API code belongs in `views.py`, with serializers in `serializers.py` and routes in `urls.py`. ccly mounts `urls.py` at `/__APP_NAME__/`.
+- HTTP API code belongs in `views.py`, with serializers in `serializers.py` and routes in `urls.py`. ccly includes `urls.py` at `/`.
 - `GET /__APP_NAME__/health/` must keep returning the JSON string `"OK"`.
 - Tests belong in `tests/`.
 

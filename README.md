@@ -4,7 +4,7 @@
 
 ccly (a nod to "Cicely" in [Northern Exposure](https://en.wikipedia.org/wiki/Northern_Exposure)) runs Django services from one shared project. This package is that project. The service you write is a separate, publishable app, and a running site is a directory with an environment file that names the apps to load.
 
-Each app is served on its own URL path. Admin, the API documentation, and the other project pages stay with the shared project. Settings that usually live in the Django settings module come from that environment file.
+Each app registers its own URLs at `/`. Admin stays at `/<app_name>/m/`. The API documentation and the other project pages stay with the shared project. Settings that usually live in the Django settings module come from that environment file.
 
 It is aimed at people building Django-based microservices. The stack is already chosen.
 
@@ -176,7 +176,7 @@ Static files are not counted. A request past the rate gets HTTP 403.
 
 ## Apps
 
-Each app that provides a `urls` module is mounted at `/<app_name>/`.
+Each app that provides a `urls` module is included at `/`. The app chooses its own paths. Admin remains at `/<app_name>/m/`. A new app serves `GET /<app_name>/health/`.
 
 ### App settings
 

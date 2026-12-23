@@ -59,6 +59,15 @@ def site(tmp_path_factory):
             existing + 'EXTERNAL_API_URL = "https://api.example.com"\n',
             encoding="utf-8",
         )
+        urls_module = app_parent / APP_NAME / "src" / APP_NAME / "urls.py"
+        urls_module.write_text(
+            urls_module.read_text(encoding="utf-8")
+            + "\nfrom django.http import HttpResponse\n"
+            + "urlpatterns.append("
+            + 'path("ready/", lambda request: HttpResponse("ready"))'
+            + ")\n",
+            encoding="utf-8",
+        )
         _install_app(app_parent / APP_NAME, APP_NAME)
         os.chdir(site_dir)
         assert run(["init", APP_NAME]) == 0
@@ -339,6 +348,13 @@ def test_healthcheck_returns_ok_json(site):
     assert response.status_code == 200
     assert response["Content-Type"].startswith("application/json")
     assert response.json() == "OK"
+    assert site["anonymous"].get("/health/").status_code == 404
+
+
+def test_app_urls_are_included_at_the_site_root(site):
+    response = site["anonymous"].get("/ready/")
+    assert response.status_code == 200
+    assert response.content == b"ready"
 
 
 def test_schema_and_docs(site):

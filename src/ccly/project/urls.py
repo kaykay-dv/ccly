@@ -95,4 +95,4 @@ urlpatterns.extend(urlpatterns_for_apps(settings.CCLY_APPS))
 
 for _app_name in settings.CCLY_APPS:
     if importlib.util.find_spec(f"{_app_name}.urls") is not None:
-        urlpatterns.append(path(f"{_app_name}/", include(f"{_app_name}.urls")))
+        urlpatterns.append(path("", include(f"{_app_name}.urls")))

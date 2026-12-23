@@ -44,7 +44,7 @@ def test_create_writes_a_package(tmp_path, monkeypatch):
     assert "class HealthView" in views
     assert 'return Response("OK")' in views
     urls = (package / "src" / "my_app" / "urls.py").read_text(encoding="utf-8")
-    assert 'path("health/"' in urls
+    assert 'path("my_app/health/"' in urls
     assert (package / "src" / "my_app" / "migrations" / "__init__.py").is_file()
     contributed = (package / "src" / "my_app" / "ccly_settings.py").read_text(encoding="utf-8")
     assert "Whenever a change is made, the documentation must be updated" in (
