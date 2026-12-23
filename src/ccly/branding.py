@@ -40,7 +40,7 @@ def _version_for_app(import_name: str, distribution_names: list[str]) -> str:
 
 
 def header_parts(app_names: list[str], override: str = "") -> list[dict[str, str]]:
-    """Labels and versions for the admin header.
+    """Labels and versions for the admin header and footer.
 
     Each app contributes its distribution name, or its import name when that
     distribution cannot be found, and the distribution version. A version that

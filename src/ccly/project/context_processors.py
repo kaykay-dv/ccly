@@ -17,7 +17,7 @@ def admin_otp_backup_new_url(path: str, app_names: list[str]) -> str:
 
 
 def admin_brand(request):
-    """Expose the admin title, logo, and idle-logout settings."""
+    """Expose the admin title, logo, debug flag, and idle-logout settings."""
     from django.conf import settings
     from django.contrib import admin
 
@@ -29,6 +29,7 @@ def admin_brand(request):
         "site_title": admin.site.site_title,
         "CCLY_LOGO": getattr(settings, "CCLY_LOGO", ""),
         "CCLY_HEADER_PARTS": getattr(settings, "CCLY_HEADER_PARTS", []),
+        "debug": bool(getattr(settings, "DEBUG", False)),
         "CCLY_ADMIN_IDLE_SECONDS": getattr(settings, "CCLY_ADMIN_IDLE_SECONDS", 0),
         "CCLY_ADMIN_IDLE_URL": admin_idle_url(path, apps),
         "CCLY_SESSION_COOKIE_NAME": getattr(settings, "SESSION_COOKIE_NAME", ""),

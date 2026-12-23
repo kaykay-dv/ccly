@@ -24,15 +24,28 @@
   .ccly-brand-sep {
     opacity: 0.65;
   }
-  #site-name .ccly-version {
+  #site-name .ccly-debug {
     flex: none;
-    font-size: 0.7em;
+    align-self: flex-start;
+    font-size: 0.5em;
     font-weight: 700;
     line-height: 1;
-    padding: 0.15rem 0.45rem;
-    border-radius: 999px;
-    background: var(--accent, #f5dd5d);
-    color: #163246;
+    padding: 0.12rem 0.28rem;
+    border-radius: 0.2rem;
+    background: #fff;
+    color: var(--delete-button-bg, #ba2121);
+  }
+  #footer .ccly-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 0.85rem;
+    margin: 0;
+    padding: 0.85rem 1rem 1.1rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--body-quiet-color, #666);
   }
 </style>
 {% endblock %}
@@ -42,11 +55,12 @@
 {% if CCLY_HEADER_PARTS %}
   {% for part in CCLY_HEADER_PARTS %}
     {% if part.label and not forloop.first %}<span class="ccly-brand-sep">/</span>{% endif %}
-    {% if part.label or part.version %}<span class="ccly-brand-part">{{ part.label }}{% if part.version %}<span class="ccly-version">{{ part.version }}</span>{% endif %}</span>{% endif %}
+    {% if part.label %}<span class="ccly-brand-part">{{ part.label }}</span>{% endif %}
   {% endfor %}
 {% else %}
   {{ site_header|default:_('Django administration') }}
 {% endif %}
+{% if debug %}<sup class="ccly-debug">{% translate "DEBUG" %}</sup>{% endif %}
 {% endspaceless %}</a></div>
 {% if user.is_anonymous %}
   {% include "admin/color_theme_toggle.html" %}
@@ -55,6 +69,12 @@
 
 {% block nav-global %}{% endblock %}
 
+{% block footer %}
+{% if CCLY_HEADER_PARTS %}
+<p class="ccly-footer">{% for part in CCLY_HEADER_PARTS %}{% if part.version %}<span class="ccly-footer-part">{% if part.label %}{{ part.label }} {% endif %}{{ part.version }}</span>{% endif %}{% endfor %}</p>
+{% endif %}
+{% endblock %}
+
 {% block usertools %}
 {% if has_permission %}
 <div id="user-tools">
@@ -62,14 +82,11 @@
         {% translate 'Welcome,' %}
         <strong>{% firstof user.get_short_name user.get_username %}</strong>.
     {% endblock %}
-    <a href="{% url 'swagger-ui' %}" class="ccly-openapi" style="display:inline-block;margin:0 0.85rem;padding:0.2rem 0.75rem;border-radius:999px;background:#ffe08a;color:#163246;font-weight:700;text-decoration:none;line-height:1.4;">OpenAPI</a>
+    <a href="{% url 'swagger-ui' %}" class="ccly-openapi" style="display:inline-block;margin:0 0.85rem;padding:0.2rem 0.75rem;border-radius:999px;background:#ffe08a;color:#163246;font-weight:700;text-decoration:none;line-height:1.4;">API</a>
     {% if CCLY_2FA and CCLY_OTP_BACKUP_NEW_URL %}
-    <a href="{{ CCLY_OTP_BACKUP_NEW_URL }}">{% translate "Backup codes" %}</a> /
+    <a href="{{ CCLY_OTP_BACKUP_NEW_URL }}">{% translate "2FA Recovery codes" %}</a> /
     {% endif %}
     {% block userlinks %}
-        {% if site_url %}
-            <a href="{{ site_url }}">{% translate 'View site' %}</a> /
-        {% endif %}
         {% if user.is_active and user.is_staff %}
             {% url 'django-admindocs-docroot' as docsroot %}
             {% if docsroot %}

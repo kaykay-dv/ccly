@@ -659,7 +659,7 @@ assert len(codes) == 8, codes
 assert AdminTOTPBackupCode.objects.filter(user=user).count() == 8
 home = client.post("/cclysite/m/otp/backup/", {"next": "/cclysite/m/"}, follow=True)
 assert home.request["PATH_INFO"] == "/cclysite/m/", home.request["PATH_INFO"]
-assert "Backup codes" in home.content.decode()
+assert "2FA Recovery codes" in home.content.decode()
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
@@ -702,9 +702,52 @@ def test_admin_navbar_shows_the_logo_beside_the_project_name(site):
     # The app name also appears in the admin URL, so check the visible label.
     logo = brand.index('class="ccly-logo"')
     name = brand.index(f'class="ccly-brand-part">{site["app_name"]}')
-    version = brand.index('class="ccly-version">0.1.0')
-    assert logo < name < version
+    debug = brand.index('class="ccly-debug">DEBUG')
+    assert logo < name < debug
+    assert 'class="ccly-version"' not in brand
+    assert "0.1.0" not in brand
     assert 'src="/static/img/alaska.png"' in brand
+    footer = body[body.index('id="footer"') :]
+    assert f'class="ccly-footer-part">{site["app_name"]} 0.1.0' in footer
+    login = site["anonymous"].get(f"/{site['app_name']}/m/login/")
+    login_body = login.content.decode()
+    assert login.status_code == 200
+    assert 'class="ccly-debug">DEBUG' in login_body
+    assert f'class="ccly-footer-part">{site["app_name"]} 0.1.0' in login_body
+
+
+def test_admin_hides_the_debug_warning_when_debug_is_off(tmp_path):
+    site, env = _two_factor_site(tmp_path, {"CCLY_DEBUG": "false", "CCLY_2FA": "true"})
+    dist_info = tmp_path / "apps" / "cclysite-0.1.0.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text(
+        "Metadata-Version: 2.1\nName: cclysite\nVersion: 0.1.0\n",
+        encoding="utf-8",
+    )
+    (dist_info / "top_level.txt").write_text("cclysite\n", encoding="utf-8")
+    script = """
+import django
+from django.core.management import call_command
+from django.test import Client
+
+django.setup()
+call_command("migrate", verbosity=0)
+client = Client()
+client.defaults["HTTP_HOST"] = "localhost"
+login = client.get("/cclysite/m/login/")
+assert login.status_code == 200, login.status_code
+body = login.content.decode()
+assert 'class="ccly-debug"' not in body
+assert 'class="ccly-footer-part">cclysite 0.1.0' in body
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=site,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def _signed_in_client():
@@ -784,11 +827,15 @@ def test_admin_header_links_to_openapi(site):
     assert site["app_name"] in body
     assert 'class="ccly-openapi"' in body
     assert 'href="/api/docs/"' in body
-    assert ">OpenAPI<" in body
+    assert ">API<" in body
+    assert ">OpenAPI<" not in body
+    assert "View site" not in body
 
     password_change = site["staff"].get(f"/{site['app_name']}/m/password_change/")
     assert password_change.status_code == 200
-    assert ">OpenAPI<" in password_change.content.decode()
+    password_body = password_change.content.decode()
+    assert ">API<" in password_body
+    assert ">OpenAPI<" not in password_body
 
 
 def test_ratelimit_uses_env_defaults_and_blocks_past_the_rate(site):

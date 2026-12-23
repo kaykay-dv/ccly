@@ -25,6 +25,11 @@
 - The Download recovery codes link is centered and red.
 - Recovery codes sit in a bordered box with a copy icon in the upper right. The notice that they will not be shown again is red.
 - The authenticator QR code uses the Django site host as the issuer name. A port is written with a hyphen so the username stays visible.
+- App versions moved from the admin header into a light footer on every admin page. When debug is on, the header shows a red DEBUG warning in that place.
+- The DEBUG warning is a small red superscript. The admin header link for backup codes reads 2FA Recovery codes.
+- The DEBUG superscript sits on a white background so the red text stays readable on the admin header.
+- The admin header link to the API documentation reads API.
+- The admin header no longer shows a View site link.
 
 ### URLs
 

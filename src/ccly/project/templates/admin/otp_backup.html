@@ -1,7 +1,7 @@
 {% extends "admin/otp_base.html" %}
 {% load i18n %}
 
-{% block otp_title %}{% if showing_codes %}{% translate "Backup codes" %}{% else %}{% translate "Use a backup code" %}{% endif %}{% endblock %}
+{% block otp_title %}{% if showing_codes %}{% translate "2FA Recovery codes" %}{% else %}{% translate "Use a backup code" %}{% endif %}{% endblock %}
 
 {% block otp_content %}
 {% if error %}
