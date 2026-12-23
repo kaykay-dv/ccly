@@ -2,6 +2,8 @@
 
 ccly (pronounced like "Cicely") is a shared Django runtime for running microservices as standalone Python packages. Scaffold an app with ccly create, run it in a .env-configured site directory with ccly init, and get DRF, OpenAPI, 2FA, rate limiting, and optional OAuth 2 out of the box.
 
+The name is a nod to Cicely, Alaska, the small fictional town from [Northern Exposure](https://en.wikipedia.org/wiki/Northern_Exposure). Like the town itself—a remote, self-contained community that shares one set of essentials while letting its residents stay independent—ccly gives standalone Django apps a single shared runtime to live in.
+
 ## Supported features
 
 - Admin at `/<app_name>/m/`, with password reset
