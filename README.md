@@ -4,13 +4,13 @@
 
 ccly (a nod to "Cicely" in [Northern Exposure](https://en.wikipedia.org/wiki/Northern_Exposure)) runs Django services from one shared project. This package is that project. The service you write is a separate, publishable app, and a running site is a directory with an environment file that names the apps to load.
 
-Each app is served on its own URL path. Admin, the API documentation, and the other project pages stay with the shared project. Settings that usually live in the Django settings module come from that environment file.
+Each app registers its own URLs at `/`. Admin stays at `/<app_name>/m/`. The API documentation and the other project pages stay with the shared project. Settings that usually live in the Django settings module come from that environment file.
 
 It is aimed at people building Django-based microservices. The stack is already chosen.
 
 ## Supported features
 
-- Admin at `/<app_name>/m/`, with password reset
+- Admin at `/<app_name>/m/`, with password reset and two-factor authentication
 - Django REST framework and an OpenAPI document (drf-spectacular)
 - Login lockout after repeated failed attempts (django-axes)
 - Rate limiting, 60 requests a minute by default (django-ratelimit)
@@ -46,7 +46,19 @@ ccly runserver
 
 ## Create an app
 
-`ccly create` writes a src-layout package, including `AGENTS.md` and a Sphinx project that uses the Read the Docs theme. The HTML is built into `docs/_build/html/`. The app includes `GET /bulletin/health/`, which returns the JSON string `"OK"`.
+`ccly create` writes a src-layout package, including `AGENTS.md` and a Sphinx project that uses the Read the Docs theme. The HTML is built into `docs/_build/html/`. The app includes `GET /bulletin/health/`, which returns the JSON string `"OK"`. It also writes `wsgi.py` and `asgi.py` for gunicorn and uvicorn. Those servers are optional extras and are not installed by default:
+
+```bash
+pip install -e ".[wsgi]"
+pip install -e ".[asgi]"
+```
+
+From the site directory, where the `.env` file lives:
+
+```bash
+gunicorn bulletin.wsgi:application
+uvicorn bulletin.asgi:application
+```
 
 ## Start a site
 
@@ -54,9 +66,11 @@ ccly runserver
 
 The admin is served at `/<app_name>/m/`. A site with more than one app has an admin under each name. Sign-in links use the first name in `CCLY_APPS`.
 
-The admin login heading, the browser title, and the admin header use the installed PyPI name of the apps in `CCLY_APPS`. Set `CCLY_SITE_NAME` to override that. `CCLY_SITE_NAME` is optional; when it is unset, the admin title is the PyPI name of each app in `CCLY_APPS`. The header shows each app's installed version in a small badge beside its name.
+The admin login heading, the browser title, and the admin header use the installed PyPI name of the apps in `CCLY_APPS`. Set `CCLY_SITE_NAME` to override that. `CCLY_SITE_NAME` is optional; when it is unset, the admin title is the PyPI name of each app in `CCLY_APPS`. Each admin page ends with a light footer that lists those installed versions. When `CCLY_DEBUG` is true, the header shows a small red DEBUG superscript on a white background.
 
-After you sign in, the upper-right corner of the admin has an OpenAPI link. The login form links to password reset, and the reset message is printed to the console unless you point `CCLY_EMAIL_BACKEND` at a real mailer. The account needs an email address.
+After you sign in, the upper-right corner of the admin has an API link. The login form links to password reset, and the reset message is printed to the console unless you point `CCLY_EMAIL_BACKEND` at a real mailer. The account needs an email address.
+
+Admin login uses two-factor authentication. The first successful password login sends the user to `/<app_name>/m/otp/setup/` to register an authenticator app from a QR code. The authenticator lists that account under the site host. After that setup, one token is enough: the site shows eight one-time backup codes at `/<app_name>/m/otp/backup/`, then Next opens the admin. Save the codes or download them as `<app_name>_recovery_codes.txt`; they are shown once. Later logins ask for the authenticator code at `/<app_name>/m/otp/verify/`. If the phone is lost, a backup code on that page removes the old device and starts setup again. After the new authenticator is confirmed, leftover codes stop working and a new set is shown. A signed-in user can generate a new set from 2FA Recovery codes in the admin header, at `/<app_name>/m/otp/backup/new/`. After the token is accepted, the browser goes to the `next` URL from the login request. Setup, token entry, and the backup-code page have Cancel, which logs the user out. Logout itself does not require a completed TOTP check. Active devices are listed in the admin, with the unused backup-code count; deleting the active device makes the user set up TOTP again on the next admin request. Two-factor authentication applies only to the admin. It can be switched off only when `CCLY_DEBUG=true` and `CCLY_2FA=false`. If `CCLY_2FA=false` and debug is off, `ccly check` fails and the site does not start.
 
 The admin signs out when the browser has been idle. The limit is `CCLY_ADMIN_IDLE_SECONDS`, and the default is 30 minutes. Set it to `0` to keep Django's two-week session instead.
 
@@ -80,6 +94,7 @@ ccly shell
 | --- | --- | --- |
 | `CCLY_SECRET_KEY` | Django secret key | Generated |
 | `CCLY_DEBUG` | Debug mode | `true` |
+| `CCLY_2FA` | Two-factor authentication for the admin. `false` is allowed only when debug is on | `true` |
 | `CCLY_ALLOWED_HOSTS` | Comma-separated hosts | `localhost,127.0.0.1` |
 | `CCLY_APPS` | Comma-separated import names to install and mount | App names passed to `ccly init` |
 | `CCLY_DATABASE_URL` | Database URL | `sqlite:///db.sqlite3` |
@@ -87,6 +102,7 @@ ccly shell
 | `CCLY_TIME_ZONE` | Time zone | Machine time zone, or `UTC` |
 | `CCLY_LANGUAGE_CODE` | Language code | Machine language, or `en-us` |
 | `CCLY_STATIC_URL` | Static URL | `static/` |
+| `CCLY_STATIC_ROOT` | Directory `collectstatic` writes. Relative paths use the site directory | `staticfiles` |
 
 Set `CCLY_CONN_MAX_AGE` above `0` when the database is not SQLite.
 
@@ -105,16 +121,17 @@ Set `CCLY_CONN_MAX_AGE` above `0` when the database is not SQLite.
 | `CCLY_CSRF_COOKIE_PATH` | CSRF cookie path | `/` |
 | `CCLY_SESSION_COOKIE_SAMESITE` | `Lax`, `Strict`, or `None` | `Lax` |
 | `CCLY_CSRF_COOKIE_SAMESITE` | `Lax`, `Strict`, or `None` | `Lax` |
+| `CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE` | End the Django session when the browser closes | `false` |
 | `CCLY_COOKIE_SECURE` | Secure flag for the session, CSRF, and language cookies | `false` |
 | `CCLY_ADMIN_IDLE_SECONDS` | Sign out of the admin after this many seconds without browser activity. `0` leaves the two-week session | `1800` |
 
-Activity in a signed-in admin page slides that lifetime forward. The page posts the admin logout form when the browser has been idle for the whole limit, which ends the session. Closing the browser, or leaving it idle with JavaScript turned off, still ends the session when the time runs out. API calls that use this session cookie share the limit. Basic authentication does not.
+Activity in a signed-in admin page slides that lifetime forward. The page posts the admin logout form when the browser has been idle for the whole limit, which ends the session. Closing the browser leaves the session in place until that time runs out, unless `CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE=true`. Leaving the browser idle with JavaScript turned off still ends the session when the time runs out. API calls that use this session cookie share the limit. Basic authentication does not.
 
 The default cache is per process. Point Django at a shared cache when you run more than one process. The cache prefix keeps two sites apart when they share that cache.
 
 ### HTTPS
 
-For a public HTTPS server, set `CCLY_DEBUG=false`, `CCLY_COOKIE_SECURE=true`, `CCLY_SECURE_SSL_REDIRECT=true`, and `CCLY_SECURE_HSTS_SECONDS=31536000`. Behind a reverse proxy, set `CCLY_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https` and list the public origins in `CCLY_CSRF_TRUSTED_ORIGINS` (for example `https://bulletin.example.com`).
+For a public HTTPS server, set `CCLY_DEBUG=false`, `CCLY_COOKIE_SECURE=true`, `CCLY_SECURE_SSL_REDIRECT=true`, and `CCLY_SECURE_HSTS_SECONDS=31536000`. Behind a reverse proxy, set `CCLY_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https` and list the public origins in `CCLY_CSRF_TRUSTED_ORIGINS` (for example `https://bulletin.example.com`). Also set `CCLY_IPWARE_PROXY_TRUSTED_IPS` to the proxy addresses, or `CCLY_IPWARE_PROXY_COUNT` to the number of proxies in front of Django, so rate limiting and login lockout use the client IP. The proxy must overwrite `X-Forwarded-For`; a client-supplied value must not be passed through. With trusted proxies, that header must list the client and then the trusted proxy hops, for example `203.0.113.10, 10.0.0.2`.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
@@ -125,6 +142,8 @@ For a public HTTPS server, set `CCLY_DEBUG=false`, `CCLY_COOKIE_SECURE=true`, `C
 | `CCLY_SECURE_PROXY_SSL_HEADER` | Proxy HTTPS header, for example `HTTP_X_FORWARDED_PROTO,https` | Empty |
 | `CCLY_CSRF_TRUSTED_ORIGINS` | Comma-separated origins, including the scheme | Empty |
 | `CCLY_USE_X_FORWARDED_HOST` | Trust `X-Forwarded-Host` from a proxy | `false` |
+| `CCLY_IPWARE_PROXY_TRUSTED_IPS` | Comma-separated proxy IPs or CIDRs whose `X-Forwarded-For` is trusted | Empty |
+| `CCLY_IPWARE_PROXY_COUNT` | Number of proxies in front of Django. Empty leaves forwarded headers untrusted | Empty |
 
 ### Email
 
@@ -152,7 +171,7 @@ To send mail, set `CCLY_EMAIL_BACKEND` to `django.core.mail.backends.smtp.EmailB
 
 Static files are not counted. A request past the rate gets HTTP 403.
 
-`CCLY_RATELIMIT_IP_META_KEY` is optional. Set it to the request header your proxy uses, such as `HTTP_X_FORWARDED_FOR`, when `REMOTE_ADDR` is not the client.
+Anonymous requests are counted by client IP. With no proxy settings, that address is `REMOTE_ADDR`. Behind a reverse proxy, set `CCLY_IPWARE_PROXY_TRUSTED_IPS` or `CCLY_IPWARE_PROXY_COUNT` so the client address comes from `X-Forwarded-For`. `CCLY_RATELIMIT_IP_META_KEY` remains available for an unusual header or callable.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
@@ -163,7 +182,10 @@ Static files are not counted. A request past the rate gets HTTP 403.
 
 ## Apps
 
-Each app that provides a `urls` module is mounted at `/<app_name>/`.
+Each app that provides a `urls` module is included at `/`. The app chooses its own paths. Admin remains at `/<app_name>/m/`. A new app serves `GET /<app_name>/health/`.
+
+> [!WARNING]
+> A site with more than one app can register the same path twice. The first matching route wins, so overlapping URLs from different apps can hide each other.
 
 ### App settings
 
@@ -219,7 +241,7 @@ The app's `ccly_settings.py` wires the OpenID Connect client. After the app is i
 ccly create bulletin --extras oauth_provider
 ```
 
-`ccly migrate` creates the provider tables. Register an application in the admin, then use the endpoints under `/o/`: `/o/authorize/`, `/o/token/`, `/o/revoke_token/`, and `/o/introspect/`. A browser that is not signed in is sent to `/<app_name>/m/login/`.
+`ccly migrate` creates the provider tables. Register an application in the admin, then use the endpoints under `/o/`: `/o/authorize/`, `/o/token/`, `/o/revoke_token/`, and `/o/introspect/`. A browser that is not signed in is sent to the admin login.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |

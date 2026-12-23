@@ -65,8 +65,15 @@ def create_app(
 
 
 def _build_docs(destination: Path) -> int:
-    from sphinx.cmd.build import build_main
-
+    try:
+        from sphinx.cmd.build import build_main
+    except ImportError:
+        print(
+            "Sphinx is not installed. Documentation was not built. "
+            "Install it with: pip install -r docs/requirements.txt",
+            file=sys.stderr,
+        )
+        return 0
     source = destination / "docs"
     output = source / "_build" / "html"
     status = build_main(["-q", "-b", "html", str(source), str(output)])
@@ -123,7 +130,7 @@ def _apply_extras(destination: Path, app_name: str, extras: list[Extra]) -> None
 
 
 def _add_dependencies(source: str, dependencies: list[str]) -> str:
-    marker = "\n]\n\n[tool.hatch.build.targets.wheel]"
+    marker = "\n]\n\n[tool.setuptools.packages.find]"
     if marker not in source:
         raise RuntimeError("pyproject.toml has no dependency list to extend.")
     added = "\n".join(f'    "{dependency}",' for dependency in dependencies)

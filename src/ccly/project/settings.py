@@ -54,6 +54,14 @@ def _env_text(name: str, default: str) -> str:
     return raw.strip()
 
 
+def _env_path(name: str, default: str) -> Path:
+    """A filesystem path from the environment. Relative values use the site directory."""
+    path = Path(_env_text(name, default))
+    if path.is_absolute():
+        return path
+    return Path.cwd() / path
+
+
 def _env_optional(name: str) -> str | None:
     raw = os.environ.get(name)
     if raw is None or raw.strip() == "":
@@ -104,6 +112,8 @@ if not _secret:
 
 SECRET_KEY = _secret
 DEBUG = _env_bool("CCLY_DEBUG", False)
+# 2FA stays on unless debug is enabled and CCLY_2FA is false.
+CCLY_2FA = _env_bool("CCLY_2FA", True) or not DEBUG
 ALLOWED_HOSTS = _env_list("CCLY_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CCLY_APPS = _env_list("CCLY_APPS", "")
 _site_name = os.environ.get("CCLY_SITE_NAME", "")
@@ -127,11 +137,18 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "ccly.project.client_ip.ClientIpMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+]
+if CCLY_2FA:
+    MIDDLEWARE += [
+        "ccly.project.totp.AdminTOTPMiddleware",
+    ]
+MIDDLEWARE += [
     "ccly.project.ratelimit.RatelimitMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -176,10 +193,13 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = _env_text("CCLY_STATIC_URL", "static/")
-STATIC_ROOT = Path.cwd() / "staticfiles"
+STATIC_ROOT = _env_path("CCLY_STATIC_ROOT", "staticfiles")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # The admin lives under each installed app. Login links use the first app.
-LOGIN_URL = f"/{CCLY_APPS[0]}/m/login/" if CCLY_APPS else "/accounts/login/"
+_admin_login = f"/{CCLY_APPS[0]}/m/login/" if CCLY_APPS else "/accounts/login/"
+_admin_home = f"/{CCLY_APPS[0]}/m/" if CCLY_APPS else "/"
+LOGIN_URL = _admin_login
+LOGIN_REDIRECT_URL = _admin_home
 
 # One token per site. Cookie names and the cache prefix keep two ccly
 # processes on the same domain from reading each other's sessions.
@@ -197,6 +217,10 @@ SESSION_COOKIE_DOMAIN = _cookie_domain
 SESSION_COOKIE_PATH = _session_path
 SESSION_COOKIE_SECURE = _cookie_secure
 SESSION_COOKIE_SAMESITE = _session_samesite
+# False keeps the session cookie after the browser closes, until SESSION_COOKIE_AGE.
+SESSION_EXPIRE_AT_BROWSER_CLOSE = _env_bool(
+    "CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE", False
+)
 
 # Seconds without browser activity before the admin signs out. 0 keeps
 # Django's two-week session and does not install the idle script.
@@ -236,6 +260,20 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool("CCLY_SECURE_HSTS_INCLUDE_SUBDOMAINS"
 SECURE_HSTS_PRELOAD = _env_bool("CCLY_SECURE_HSTS_PRELOAD", False)
 SECURE_PROXY_SSL_HEADER = _env_proxy_ssl_header("CCLY_SECURE_PROXY_SSL_HEADER")
 USE_X_FORWARDED_HOST = _env_bool("CCLY_USE_X_FORWARDED_HOST", False)
+# Forwarded client IPs are trusted only when a proxy count or trusted proxy is set.
+CCLY_IPWARE_PROXY_TRUSTED_IPS = _env_list("CCLY_IPWARE_PROXY_TRUSTED_IPS", "")
+_proxy_count = os.environ.get("CCLY_IPWARE_PROXY_COUNT", "").strip()
+if _proxy_count:
+    try:
+        CCLY_IPWARE_PROXY_COUNT = int(_proxy_count)
+    except ValueError as exc:
+        raise ImproperlyConfigured(
+            "CCLY_IPWARE_PROXY_COUNT must be an integer."
+        ) from exc
+    if CCLY_IPWARE_PROXY_COUNT < 0:
+        raise ImproperlyConfigured("CCLY_IPWARE_PROXY_COUNT must be 0 or greater.")
+else:
+    CCLY_IPWARE_PROXY_COUNT = None
 
 DEFAULT_FROM_EMAIL = os.environ.get("CCLY_DEFAULT_FROM_EMAIL", "webmaster@localhost")
 _email_backend = _env_text(

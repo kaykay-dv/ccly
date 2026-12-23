@@ -2,13 +2,14 @@
 
 This repository is a Django app packaged for PyPI. It is loaded by [ccly](https://github.com/kaykay-dv/ccly), which owns the Django project. Do not add a project, a `manage.py`, or a second settings module for the site.
 
-ccly serves the admin at `/__APP_NAME__/m/`, the OpenAPI document at `/api/docs/`, and this app at `/__APP_NAME__/`.
+ccly serves the admin at `/__APP_NAME__/m/` and the OpenAPI document at `/api/docs/`. This app's `urls.py` is included at `/`.
 
 ## Documentation
 
 Sphinx documentation lives in `docs/` and uses the Read the Docs theme. Whenever a change is made, the documentation must be updated as well. Rebuild it from this directory:
 
 ```bash
+pip install -r docs/requirements.txt
 sphinx-build -b html docs docs/_build/html
 ```
 
@@ -30,11 +31,25 @@ ccly runserver
 
 Pass other Django commands through ccly as well: `ccly makemigrations`, `ccly shell`, `ccly check`, `ccly createsuperuser`.
 
+gunicorn and uvicorn are optional extras, not installed by `pip install -e .`. Install them from this directory:
+
+```bash
+pip install -e ".[wsgi]"
+pip install -e ".[asgi]"
+```
+
+Then, from the site directory:
+
+```bash
+gunicorn __APP_NAME__.wsgi:application
+uvicorn __APP_NAME__.asgi:application
+```
+
 ## Where code goes
 
 - Models belong in `src/__APP_NAME__/models.py`. After changing them, run `ccly makemigrations __APP_NAME__` and commit the migration files under `src/__APP_NAME__/migrations/`.
 - Register models with the admin in `admin.py`.
-- HTTP API code belongs in `views.py`, with serializers in `serializers.py` and routes in `urls.py`. ccly mounts `urls.py` at `/__APP_NAME__/`.
+- HTTP API code belongs in `views.py`, with serializers in `serializers.py` and routes in `urls.py`. ccly includes `urls.py` at `/`.
 - `GET /__APP_NAME__/health/` must keep returning the JSON string `"OK"`.
 - Tests belong in `tests/`.
 

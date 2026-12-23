@@ -25,7 +25,18 @@ def test_create_writes_a_package(tmp_path, monkeypatch):
     package = tmp_path / "my_app"
     pyproject = (package / "pyproject.toml").read_text(encoding="utf-8")
     assert 'name = "my_app"' in pyproject
-    assert 'only-include = ["src/my_app"]' in pyproject
+    assert 'build-backend = "setuptools.build_meta"' in pyproject
+    assert 'where = ["src"]' in pyproject
+    assert 'my_app = ["static/**/*"]' in pyproject
+    assert 'wsgi = ["gunicorn>=23"]' in pyproject
+    assert 'asgi = ["uvicorn>=0.32"]' in pyproject
+    dependencies = pyproject.split("dependencies = [", 1)[1].split("]", 1)[0]
+    assert "gunicorn" not in dependencies
+    assert "uvicorn" not in dependencies
+    wsgi = (package / "src" / "my_app" / "wsgi.py").read_text(encoding="utf-8")
+    asgi = (package / "src" / "my_app" / "asgi.py").read_text(encoding="utf-8")
+    assert "from ccly.project.wsgi import application" in wsgi
+    assert "from ccly.project.asgi import application" in asgi
     apps = (package / "src" / "my_app" / "apps.py").read_text(encoding="utf-8")
     assert f"class {config_class_name('my_app')}(" in apps
     assert 'name = "my_app"' in apps
@@ -33,12 +44,16 @@ def test_create_writes_a_package(tmp_path, monkeypatch):
     assert "class HealthView" in views
     assert 'return Response("OK")' in views
     urls = (package / "src" / "my_app" / "urls.py").read_text(encoding="utf-8")
-    assert 'path("health/"' in urls
+    assert 'path("my_app/health/"' in urls
     assert (package / "src" / "my_app" / "migrations" / "__init__.py").is_file()
     contributed = (package / "src" / "my_app" / "ccly_settings.py").read_text(encoding="utf-8")
     assert "Whenever a change is made, the documentation must be updated" in (
         package / "AGENTS.md"
     ).read_text(encoding="utf-8")
+    assert "sphinx" not in pyproject
+    requirements = (package / "docs" / "requirements.txt").read_text(encoding="utf-8")
+    assert "sphinx>=7" in requirements
+    assert "sphinx-rtd-theme>=3" in requirements
     conf = (package / "docs" / "conf.py").read_text(encoding="utf-8")
     assert 'html_theme = "sphinx_rtd_theme"' in conf
     built = (package / "docs" / "_build" / "html" / "index.html").read_text(encoding="utf-8")
@@ -172,6 +187,7 @@ def test_init_writes_env_without_a_fixed_site_name(tmp_path, monkeypatch, capsys
     assert "CCLY_RATELIMIT_KEY=user_or_ip" in env
     assert "CCLY_RATELIMIT_FAIL_OPEN=false" in env
     assert "CCLY_ADMIN_IDLE_SECONDS=1800" in env
+    assert "CCLY_2FA=true" in env
     token = re.search(r"CCLY_SESSION_COOKIE_NAME=ccly_([0-9a-f]{8})_session", env)
     assert token
     site = token.group(1)
@@ -179,11 +195,16 @@ def test_init_writes_env_without_a_fixed_site_name(tmp_path, monkeypatch, capsys
     assert f"CCLY_LANGUAGE_COOKIE_NAME=ccly_{site}_language" in env
     assert f"CCLY_CACHE_PREFIX=ccly_{site}" in env
     assert "CCLY_COOKIE_SECURE=false" in env
+    assert "CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE=false" in env
     assert "CCLY_SECURE_SSL_REDIRECT=false" in env
     assert "CCLY_SECURE_HSTS_SECONDS=0" in env
     assert "CCLY_SECURE_PROXY_SSL_HEADER=" in env
     assert "CCLY_CSRF_TRUSTED_ORIGINS=" in env
+    assert "CCLY_IPWARE_PROXY_TRUSTED_IPS=" in env
+    assert "CCLY_IPWARE_PROXY_COUNT=" in env
     assert "CCLY_CONN_MAX_AGE=0" in env
+    assert "CCLY_STATIC_URL=static/" in env
+    assert "CCLY_STATIC_ROOT=staticfiles" in env
     assert "CCLY_EMAIL_HOST=" in env
     assert "CCLY_EMAIL_PORT=587" in env
     captured = capsys.readouterr()
