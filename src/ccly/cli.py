@@ -125,6 +125,7 @@ def _render_env(app_names: list[str]) -> str:
         "# Local ccly site. Do not commit this file.",
         f"CCLY_SECRET_KEY={secret}",
         "CCLY_DEBUG=true",
+        "CCLY_2FA=true",
         "CCLY_ALLOWED_HOSTS=localhost,127.0.0.1",
         f"CCLY_APPS={apps}",
         "CCLY_DATABASE_URL=sqlite:///db.sqlite3",

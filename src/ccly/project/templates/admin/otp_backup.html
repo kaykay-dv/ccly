@@ -1,0 +1,80 @@
+{% extends "admin/otp_base.html" %}
+{% load i18n %}
+
+{% block otp_title %}{% if showing_codes %}{% translate "Backup codes" %}{% else %}{% translate "Use a backup code" %}{% endif %}{% endblock %}
+
+{% block otp_content %}
+{% if error %}
+<p class="errornote">{{ error }}</p>
+{% endif %}
+<form method="post" action="{% url 'admin:logout' %}" id="otp-cancel-form" hidden>
+  {% csrf_token %}
+</form>
+{% if showing_codes %}
+<p>{% translate "Save these backup codes in a safe place. Each code works once if you lose your phone." %} <span class="admin-otp-backup-warning">{% translate "They will not be shown again." %}</span></p>
+<div class="admin-otp-backup-box">
+  <button type="button" class="admin-otp-copy" id="admin-otp-copy-codes" title="{% translate 'Copy to clipboard' %}" aria-label="{% translate 'Copy to clipboard' %}" data-copied="{% translate 'Copied' %}">&#x2398;</button>
+  <pre class="admin-otp-backup-codes" id="admin-otp-backup-codes">{% for code in codes %}{{ code }}
+{% endfor %}</pre>
+</div>
+<p class="admin-otp-backup-download"><a href="{{ download_url }}">{% translate "Download recovery codes" %}</a></p>
+<script>
+(function () {
+  var button = document.getElementById("admin-otp-copy-codes");
+  var codes = document.getElementById("admin-otp-backup-codes");
+  if (!button || !codes) {
+    return;
+  }
+  var icon = button.innerHTML;
+  var label = button.getAttribute("aria-label");
+  button.addEventListener("click", function () {
+    var text = codes.innerText.replace(/\s+$/, "");
+    function done() {
+      button.innerHTML = "&#10003;";
+      button.setAttribute("aria-label", button.getAttribute("data-copied") || label);
+      window.setTimeout(function () {
+        button.innerHTML = icon;
+        button.setAttribute("aria-label", label);
+      }, 2000);
+    }
+    function fallback() {
+      var area = document.createElement("textarea");
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+      done();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+      return;
+    }
+    fallback();
+  });
+})();
+</script>
+<form method="post" id="login-form">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="submit-row">
+    <input type="submit" form="otp-cancel-form" class="admin-otp-cancel" value="{% translate 'Cancel' %}">
+    <input type="submit" value="{% translate 'Next' %}">
+  </div>
+</form>
+{% else %}
+<p>{% translate "Enter one unused backup code. This removes the lost authenticator so you can set up a new one." %}</p>
+<form method="post" id="login-form">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="form-row">
+    <label for="id_backup_code">{% translate "Backup code:" %}</label>
+    <input type="text" name="backup_code" id="id_backup_code" autocomplete="one-time-code" required>
+  </div>
+  <div class="submit-row">
+    <input type="submit" form="otp-cancel-form" class="admin-otp-cancel" value="{% translate 'Cancel' %}">
+    <input type="submit" value="{% translate 'Next' %}">
+  </div>
+</form>
+{% endif %}
+{% endblock %}

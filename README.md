@@ -10,7 +10,7 @@ It is aimed at people building Django-based microservices. The stack is already 
 
 ## Supported features
 
-- Admin at `/<app_name>/m/`, with password reset
+- Admin at `/<app_name>/m/`, with password reset and two-factor authentication
 - Django REST framework and an OpenAPI document (drf-spectacular)
 - Login lockout after repeated failed attempts (django-axes)
 - Rate limiting, 60 requests a minute by default (django-ratelimit)
@@ -70,6 +70,8 @@ The admin login heading, the browser title, and the admin header use the install
 
 After you sign in, the upper-right corner of the admin has an OpenAPI link. The login form links to password reset, and the reset message is printed to the console unless you point `CCLY_EMAIL_BACKEND` at a real mailer. The account needs an email address.
 
+Admin login uses two-factor authentication. The first successful password login sends the user to `/<app_name>/m/otp/setup/` to register an authenticator app from a QR code. The authenticator lists that account under the site host. After that setup, one token is enough: the site shows eight one-time backup codes at `/<app_name>/m/otp/backup/`, then Next opens the admin. Save the codes or download them as `<app_name>_recovery_codes.txt`; they are shown once. Later logins ask for the authenticator code at `/<app_name>/m/otp/verify/`. If the phone is lost, a backup code on that page removes the old device and starts setup again. After the new authenticator is confirmed, leftover codes stop working and a new set is shown. A signed-in user can generate a new set from Backup codes in the admin header, at `/<app_name>/m/otp/backup/new/`. After the token is accepted, the browser goes to the `next` URL from the login request. Setup, token entry, and the backup-code page have Cancel, which logs the user out. Logout itself does not require a completed TOTP check. Active devices are listed in the admin, with the unused backup-code count; deleting the active device makes the user set up TOTP again on the next admin request. Two-factor authentication applies only to the admin. It can be switched off only when `CCLY_DEBUG=true` and `CCLY_2FA=false`. If `CCLY_2FA=false` and debug is off, `ccly check` fails and the site does not start.
+
 The admin signs out when the browser has been idle. The limit is `CCLY_ADMIN_IDLE_SECONDS`, and the default is 30 minutes. Set it to `0` to keep Django's two-week session instead.
 
 ### Django commands
@@ -92,6 +94,7 @@ ccly shell
 | --- | --- | --- |
 | `CCLY_SECRET_KEY` | Django secret key | Generated |
 | `CCLY_DEBUG` | Debug mode | `true` |
+| `CCLY_2FA` | Two-factor authentication for the admin. `false` is allowed only when debug is on | `true` |
 | `CCLY_ALLOWED_HOSTS` | Comma-separated hosts | `localhost,127.0.0.1` |
 | `CCLY_APPS` | Comma-separated import names to install and mount | App names passed to `ccly init` |
 | `CCLY_DATABASE_URL` | Database URL | `sqlite:///db.sqlite3` |
@@ -235,7 +238,7 @@ The app's `ccly_settings.py` wires the OpenID Connect client. After the app is i
 ccly create bulletin --extras oauth_provider
 ```
 
-`ccly migrate` creates the provider tables. Register an application in the admin, then use the endpoints under `/o/`: `/o/authorize/`, `/o/token/`, `/o/revoke_token/`, and `/o/introspect/`. A browser that is not signed in is sent to `/<app_name>/m/login/`.
+`ccly migrate` creates the provider tables. Register an application in the admin, then use the endpoints under `/o/`: `/o/authorize/`, `/o/token/`, `/o/revoke_token/`, and `/o/introspect/`. A browser that is not signed in is sent to the admin login.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |

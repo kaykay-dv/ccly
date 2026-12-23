@@ -1,0 +1,101 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block title %}{% if error %}{% translate "Error:" %} {% endif %}{% block otp_title %}{% translate "Log in" %}{% endblock %} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static "admin/css/login.css" %}">
+<style>
+  .login #login-form input[type="text"],
+  .login #login-form input[type="password"],
+  .login #login-form input[type="number"] {
+    padding: 8px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .admin-otp-qr {
+    display: block;
+    margin: 1rem auto;
+    background: #fff;
+    max-width: 16rem;
+  }
+  .admin-otp-backup-box {
+    position: relative;
+    margin: 1rem 0;
+    padding: 1.6rem 0.75rem 0.75rem;
+    border: 1px solid var(--hairline-color, #ccc);
+    border-radius: 4px;
+  }
+  .admin-otp-backup-codes {
+    margin: 0;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: pre;
+  }
+  .admin-otp-backup-warning {
+    color: var(--delete-button-bg);
+  }
+  .admin-otp-copy {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.35rem;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--body-quiet-color, #666);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .admin-otp-copy:hover,
+  .admin-otp-copy:focus,
+  .admin-otp-copy:active {
+    color: var(--delete-button-bg);
+  }
+  .admin-otp-backup-download {
+    text-align: center;
+  }
+  .admin-otp-backup-download a,
+  .admin-otp-backup-download a:visited {
+    color: var(--delete-button-bg);
+  }
+  .admin-otp-backup-download a:hover,
+  .admin-otp-backup-download a:focus,
+  .admin-otp-backup-download a:active {
+    color: var(--delete-button-hover-bg);
+  }
+  .login .submit-row {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    align-items: center;
+  }
+  .login .submit-row input.admin-otp-cancel {
+    background: var(--delete-button-bg);
+  }
+  .login .submit-row input.admin-otp-cancel:hover,
+  .login .submit-row input.admin-otp-cancel:focus,
+  .login .submit-row input.admin-otp-cancel:active {
+    background: var(--delete-button-hover-bg);
+  }
+</style>
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} login{% endblock %}
+
+{% block usertools %}{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block nav-sidebar %}{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block nav-breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  {% block otp_content %}{% endblock %}
+</div>
+{% endblock %}

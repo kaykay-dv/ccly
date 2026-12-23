@@ -1,0 +1,30 @@
+{% extends "admin/otp_base.html" %}
+{% load i18n %}
+
+{% block otp_title %}{% translate "Enable Two-Factor Authentication" %}{% endblock %}
+
+{% block otp_content %}
+{% if error %}
+<p class="errornote">{{ error }}</p>
+{% endif %}
+<p>{% blocktranslate trimmed with app_name=site_title %}{{ app_name }} is requiring 2 Factor Authentication (2FA) on a mobile phone.{% endblocktranslate %}</p>
+<p class="help">{% blocktranslate trimmed %}Free authenticator apps that can scan this code include Google Authenticator and Microsoft Authenticator on iPhone and Android. Aegis Authenticator is another free option on Android.{% endblocktranslate %}</p>
+<p><img src="{{ qr_url }}" alt="QR Code" class="admin-otp-qr"></p>
+<p>{% translate "TOTP Secret:" %} {{ secret }}</p>
+<p class="help">{% blocktranslate trimmed %}The TOTP secret is the key your authenticator uses to create the 6-digit codes. If you cannot scan the QR code, enter this secret in the app by hand. Keep it private: anyone who has it can generate valid codes for this account.{% endblocktranslate %}</p>
+<form method="post" action="{% url 'admin:logout' %}" id="otp-cancel-form" hidden>
+  {% csrf_token %}
+</form>
+<form method="post" id="login-form">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="form-row">
+    <label for="id_token">{% translate "Token:" %}</label>
+    <input type="text" name="token" id="id_token" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required>
+  </div>
+  <div class="submit-row">
+    <input type="submit" form="otp-cancel-form" class="admin-otp-cancel" value="{% translate 'Cancel' %}">
+    <input type="submit" value="{% translate 'Next' %}">
+  </div>
+</form>
+{% endblock %}

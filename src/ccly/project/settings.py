@@ -112,6 +112,8 @@ if not _secret:
 
 SECRET_KEY = _secret
 DEBUG = _env_bool("CCLY_DEBUG", False)
+# 2FA stays on unless debug is enabled and CCLY_2FA is false.
+CCLY_2FA = _env_bool("CCLY_2FA", True) or not DEBUG
 ALLOWED_HOSTS = _env_list("CCLY_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CCLY_APPS = _env_list("CCLY_APPS", "")
 _site_name = os.environ.get("CCLY_SITE_NAME", "")
@@ -140,6 +142,12 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+]
+if CCLY_2FA:
+    MIDDLEWARE += [
+        "ccly.project.totp.AdminTOTPMiddleware",
+    ]
+MIDDLEWARE += [
     "ccly.project.ratelimit.RatelimitMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -187,7 +195,10 @@ STATIC_URL = _env_text("CCLY_STATIC_URL", "static/")
 STATIC_ROOT = _env_path("CCLY_STATIC_ROOT", "staticfiles")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # The admin lives under each installed app. Login links use the first app.
-LOGIN_URL = f"/{CCLY_APPS[0]}/m/login/" if CCLY_APPS else "/accounts/login/"
+_admin_login = f"/{CCLY_APPS[0]}/m/login/" if CCLY_APPS else "/accounts/login/"
+_admin_home = f"/{CCLY_APPS[0]}/m/" if CCLY_APPS else "/"
+LOGIN_URL = _admin_login
+LOGIN_REDIRECT_URL = _admin_home
 
 # One token per site. Cookie names and the cache prefix keep two ccly
 # processes on the same domain from reading each other's sessions.

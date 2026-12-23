@@ -10,6 +10,19 @@ from django.views.decorators.http import require_GET
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from ccly.extras import urlpatterns_for_apps
+from ccly.project.totp import (
+    CclyAdminSite,
+    admin_otp_complete,
+    otp_backup,
+    otp_backup_download,
+    otp_backup_new,
+    otp_qr,
+    otp_setup,
+    otp_verify,
+)
+
+admin.site.__class__ = CclyAdminSite
+
 
 def _without_names(patterns: list) -> list:
     """Drop URL names so a second copy of the admin does not claim ``reverse()``."""
@@ -30,6 +43,8 @@ def admin_idle(request):
     Anonymous requests are rejected so a dead session cannot be refreshed.
     """
     if not request.user.is_authenticated:
+        return HttpResponse(status=401)
+    if getattr(settings, "CCLY_2FA", False) and not admin_otp_complete(request):
         return HttpResponse(status=401)
     return HttpResponse(status=204)
 
@@ -74,6 +89,41 @@ def _admin_urlpatterns(app_names: list[str]) -> list:
                 ),
             ]
         )
+        if settings.CCLY_2FA:
+            patterns.extend(
+                [
+                    path(
+                        prefix + "otp/setup/",
+                        otp_setup,
+                        name="admin_otp_setup" if named else None,
+                    ),
+                    path(
+                        prefix + "otp/verify/",
+                        otp_verify,
+                        name="admin_otp_verify" if named else None,
+                    ),
+                    path(
+                        prefix + "otp/qr/",
+                        otp_qr,
+                        name="admin_otp_qr" if named else None,
+                    ),
+                    path(
+                        prefix + "otp/backup/download/",
+                        otp_backup_download,
+                        name="admin_otp_backup_download" if named else None,
+                    ),
+                    path(
+                        prefix + "otp/backup/",
+                        otp_backup,
+                        name="admin_otp_backup" if named else None,
+                    ),
+                    path(
+                        prefix + "otp/backup/new/",
+                        otp_backup_new,
+                        name="admin_otp_backup_new" if named else None,
+                    ),
+                ]
+            )
         if named:
             patterns.append(path(prefix, admin.site.urls))
         else:

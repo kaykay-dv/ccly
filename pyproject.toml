@@ -29,6 +29,8 @@ dependencies = [
     "drf-spectacular>=0.28",
     "django-axes>=8",
     "django-ratelimit>=4.1,<5",
+    "pyotp>=2.9",
+    "segno>=1.6",
     "python-dotenv>=1.0",
     "dj-database-url>=2.1",
 ]
@@ -46,12 +48,14 @@ ccly = "ccly.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+exclude = ["*.__pycache__*"]
 
 [tool.setuptools.package-data]
 ccly = [
     "templates/**/*",
     "templates/**/.*",
     "project/templates/**/*",
+    "project/migrations/**/*",
 ]
 
 [tool.pytest.ini_options]

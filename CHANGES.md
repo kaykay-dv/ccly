@@ -12,6 +12,19 @@
 
 - `CCLY_STATIC_ROOT` sets the directory `collectstatic` writes. The default is `staticfiles` in the site directory.
 
+### Admin
+
+- The admin requires two-factor authentication. After the first successful login, the user must set up a second factor. `CCLY_2FA=false` turns this off only when `CCLY_DEBUG=true`. If 2FA is off and debug is off, a Django check stops startup.
+- Admin TOTP uses pyotp. Devices are stored on the site, setup and token entry stay under `/<app_name>/m/`, and a successful token redirects to `next`. Removing the active device forces setup again.
+- The TOTP setup form uses a Next button, names the site when it asks for a mobile authenticator app, and explains the TOTP secret.
+- Admin logout works before TOTP is finished. Setup and token entry both offer Cancel, which logs the user out.
+- The TOTP Cancel button sits to the left of Next, uses the same button styling, and is red.
+- After TOTP setup the admin shows eight one-time backup codes. A backup code at login removes the lost authenticator and starts setup again. Signed-in users can generate a new set from the admin.
+- Authenticator setup asks for one token, then shows the recovery codes, then opens the admin. The codes can be downloaded as `<app_name>_recovery_codes.txt`.
+- The Download recovery codes link is centered and red.
+- Recovery codes sit in a bordered box with a copy icon in the upper right. The notice that they will not be shown again is red.
+- The authenticator QR code uses the Django site host as the issuer name. A port is written with a hyphen so the username stays visible.
+
 ### URLs
 
 - Each app's `urls` module is included at `/`. Admin stays at `/<app_name>/m/`. The generated healthcheck stays at `/<app_name>/health/`.

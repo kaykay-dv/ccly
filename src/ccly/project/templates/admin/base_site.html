@@ -63,6 +63,9 @@
         <strong>{% firstof user.get_short_name user.get_username %}</strong>.
     {% endblock %}
     <a href="{% url 'swagger-ui' %}" class="ccly-openapi" style="display:inline-block;margin:0 0.85rem;padding:0.2rem 0.75rem;border-radius:999px;background:#ffe08a;color:#163246;font-weight:700;text-decoration:none;line-height:1.4;">OpenAPI</a>
+    {% if CCLY_2FA and CCLY_OTP_BACKUP_NEW_URL %}
+    <a href="{{ CCLY_OTP_BACKUP_NEW_URL }}">{% translate "Backup codes" %}</a> /
+    {% endif %}
     {% block userlinks %}
         {% if site_url %}
             <a href="{{ site_url }}">{% translate 'View site' %}</a> /

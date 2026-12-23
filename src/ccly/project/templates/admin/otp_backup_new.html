@@ -1,0 +1,15 @@
+{% extends "admin/otp_base.html" %}
+{% load i18n %}
+
+{% block otp_title %}{% translate "Backup codes" %}{% endblock %}
+
+{% block otp_content %}
+<p>{% translate "Generate a new set of backup codes. Any unused codes you already have will stop working." %}</p>
+<form method="post" id="login-form">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="submit-row">
+    <input type="submit" value="{% translate 'Generate new codes' %}">
+  </div>
+</form>
+{% endblock %}
