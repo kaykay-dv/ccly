@@ -6,6 +6,10 @@
 
 - Build ccly and generated apps with setuptools instead of hatchling.
 
+### Configuration
+
+- `CCLY_STATIC_ROOT` sets the directory `collectstatic` writes. The default is `staticfiles` in the site directory.
+
 ## 0.1.0
 
 ### Admin

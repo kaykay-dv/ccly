@@ -87,6 +87,7 @@ ccly shell
 | `CCLY_TIME_ZONE` | Time zone | Machine time zone, or `UTC` |
 | `CCLY_LANGUAGE_CODE` | Language code | Machine language, or `en-us` |
 | `CCLY_STATIC_URL` | Static URL | `static/` |
+| `CCLY_STATIC_ROOT` | Directory `collectstatic` writes. Relative paths use the site directory | `staticfiles` |
 
 Set `CCLY_CONN_MAX_AGE` above `0` when the database is not SQLite.
 

@@ -2,6 +2,7 @@ import importlib
 import importlib.metadata
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -135,12 +136,58 @@ def test_site_uses_its_own_cookies_and_local_production_defaults(site):
     assert settings.SECURE_HSTS_SECONDS == 0
     assert settings.CSRF_TRUSTED_ORIGINS == []
     assert settings.DATABASES["default"]["CONN_MAX_AGE"] == 0
+    assert settings.STATIC_URL == "/static/"
+    assert Path(settings.STATIC_ROOT) == Path.cwd() / "staticfiles"
     assert settings.CCLY_ADMIN_IDLE_SECONDS == 1800
     assert settings.SESSION_COOKIE_AGE == 1800
     assert settings.SESSION_SAVE_EVERY_REQUEST is True
 
     response = site["anonymous"].get(f"/{site['app_name']}/m/login/")
     assert settings.CSRF_COOKIE_NAME in response.cookies
+
+
+def test_static_root_follows_the_env(tmp_path):
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / ".env").write_text(
+        "CCLY_SECRET_KEY=test-secret\nCCLY_STATIC_ROOT=var/static\n",
+        encoding="utf-8",
+    )
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("CCLY_") and key != "DJANGO_SETTINGS_MODULE"
+    }
+    env["DJANGO_SETTINGS_MODULE"] = "ccly.project.settings"
+    relative = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from django.conf import settings; print(settings.STATIC_ROOT)",
+        ],
+        cwd=site,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert Path(relative.stdout.strip()) == site / "var" / "static"
+
+    absolute = tmp_path / "collected"
+    env["CCLY_STATIC_ROOT"] = str(absolute)
+    rooted = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from django.conf import settings; print(settings.STATIC_ROOT)",
+        ],
+        cwd=site,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert Path(rooted.stdout.strip()) == absolute
 
 
 def test_login_uses_the_package_name_and_password_reset(site):

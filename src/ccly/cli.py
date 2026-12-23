@@ -132,6 +132,7 @@ def _render_env(app_names: list[str]) -> str:
         f"CCLY_TIME_ZONE={local_time_zone()}",
         f"CCLY_LANGUAGE_CODE={local_language_code()}",
         "CCLY_STATIC_URL=static/",
+        "CCLY_STATIC_ROOT=staticfiles",
         "",
         "# Unique to this site, so another ccly instance can use the same domain.",
         f"CCLY_SESSION_COOKIE_NAME=ccly_{site}_session",

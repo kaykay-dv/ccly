@@ -186,6 +186,8 @@ def test_init_writes_env_without_a_fixed_site_name(tmp_path, monkeypatch, capsys
     assert "CCLY_SECURE_PROXY_SSL_HEADER=" in env
     assert "CCLY_CSRF_TRUSTED_ORIGINS=" in env
     assert "CCLY_CONN_MAX_AGE=0" in env
+    assert "CCLY_STATIC_URL=static/" in env
+    assert "CCLY_STATIC_ROOT=staticfiles" in env
     assert "CCLY_EMAIL_HOST=" in env
     assert "CCLY_EMAIL_PORT=587" in env
     captured = capsys.readouterr()

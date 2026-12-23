@@ -54,6 +54,14 @@ def _env_text(name: str, default: str) -> str:
     return raw.strip()
 
 
+def _env_path(name: str, default: str) -> Path:
+    """A filesystem path from the environment. Relative values use the site directory."""
+    path = Path(_env_text(name, default))
+    if path.is_absolute():
+        return path
+    return Path.cwd() / path
+
+
 def _env_optional(name: str) -> str | None:
     raw = os.environ.get(name)
     if raw is None or raw.strip() == "":
@@ -176,7 +184,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = _env_text("CCLY_STATIC_URL", "static/")
-STATIC_ROOT = Path.cwd() / "staticfiles"
+STATIC_ROOT = _env_path("CCLY_STATIC_ROOT", "staticfiles")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # The admin lives under each installed app. Login links use the first app.
 LOGIN_URL = f"/{CCLY_APPS[0]}/m/login/" if CCLY_APPS else "/accounts/login/"
