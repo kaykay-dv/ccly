@@ -2,11 +2,7 @@
 
 ![Alaska](src/ccly/templates/app/static/img/alaska.png)
 
-ccly (a nod to "Cicely" in [Northern Exposure](https://en.wikipedia.org/wiki/Northern_Exposure)) runs Django services from one shared project. This package is that project. The service you write is a separate, publishable app, and a running site is a directory with an environment file that names the apps to load.
-
-Each app registers its own URLs at `/`. Admin stays at `/<app_name>/m/`. The API documentation and the other project pages stay with the shared project. Settings that usually live in the Django settings module come from that environment file.
-
-It is aimed at people building Django-based microservices. The stack is already chosen.
+ccly (pronounced like "Cicely") is a shared Django runtime for running microservices as standalone Python packages. Scaffold an app with ccly create, run it in a .env-configured site directory with ccly init, and get DRF, OpenAPI, 2FA, rate limiting, and optional OAuth 2 out of the box.
 
 ## Supported features
 
@@ -19,10 +15,10 @@ It is aimed at people building Django-based microservices. The stack is already 
 
 ## Quick start
 
-ccly is not on PyPI. Install it from GitHub with git. Python 3.12 or newer.
+Install ccly from PyPI. Python 3.12 or newer. The current release is an alpha, so pip needs `--pre`.
 
 ```bash
-pip install git+https://github.com/kaykay-dv/ccly.git
+pip install --pre ccly
 ccly create bulletin
 cd bulletin
 pip install -e .
@@ -46,43 +42,81 @@ ccly runserver
 
 ## Create an app
 
-`ccly create` writes a src-layout package, including `AGENTS.md` and a Sphinx project that uses the Read the Docs theme. The HTML is built into `docs/_build/html/`. The app includes `GET /bulletin/health/`, which returns the JSON string `"OK"`. It also writes `wsgi.py` and `asgi.py` for gunicorn and uvicorn. Those servers are optional extras and are not installed by default:
-
-```bash
-pip install -e ".[wsgi]"
-pip install -e ".[asgi]"
-```
-
-From the site directory, where the `.env` file lives:
-
-```bash
-gunicorn bulletin.wsgi:application
-uvicorn bulletin.asgi:application
-```
+`ccly create` writes a src-layout package, including `AGENTS.md` and a Sphinx project that uses the Read the Docs theme. The HTML is built into `docs/_build/html/`. The app includes `GET /bulletin/health/`, which returns the JSON string `"OK"`. It also writes `wsgi.py` and `asgi.py`. gunicorn and uvicorn are optional extras and are not installed by default.
 
 ## Start a site
 
-### Admin
+`ccly create bulletin` writes the app. `ccly init` writes the site in the current directory, which is separate from the app: a `.env` file that names the apps to load. The default database is `db.sqlite3` in that same directory, and `collectstatic` writes to `staticfiles` there. Run `ccly migrate`, `ccly createsuperuser`, and `ccly runserver` from the site directory. Any other name is passed through to Django.
 
-The admin is served at `/<app_name>/m/`. A site with more than one app has an admin under each name. Sign-in links use the first name in `CCLY_APPS`.
+`ccly create bulletin` produces this layout:
 
-The admin login heading, the browser title, and the admin header use the installed PyPI name of the apps in `CCLY_APPS`. Set `CCLY_SITE_NAME` to override that. `CCLY_SITE_NAME` is optional; when it is unset, the admin title is the PyPI name of each app in `CCLY_APPS`. Each admin page ends with a light footer that lists those installed versions. When `CCLY_DEBUG` is true, the header shows a small red DEBUG superscript on a white background.
+```text
+bulletin/
+  pyproject.toml
+  README.md
+  AGENTS.md
+  docs/
+    conf.py
+    index.rst
+    requirements.txt
+    _build/html/
+  tests/
+    test_health.py
+  src/bulletin/
+    apps.py
+    models.py
+    views.py
+    urls.py
+    serializers.py
+    admin.py
+    ccly_settings.py
+    migrations/
+    wsgi.py
+    asgi.py
+    static/img/alaska.png
+```
 
-After you sign in, the upper-right corner of the admin has an API link. The login form links to password reset, and the reset message is printed to the console unless you point `CCLY_EMAIL_BACKEND` at a real mailer. The account needs an email address.
+| Path | What it is |
+| --- | --- |
+| `pyproject.toml` | Package name, version, and optional `wsgi` and `asgi` extras of the bulletin app |
+| `README.md` | How to install the bulletin app |
+| `AGENTS.md` | Instructions for agents working with the bulletin app |
+| `docs/` | Sphinx project of the bulletin app. HTML is in `docs/_build/html/` when Sphinx is installed |
+| `tests/test_health.py` | Check for `GET /bulletin/health/` of the bulletin app |
+| `src/bulletin/models.py` | Models for the bulletin app |
+| `src/bulletin/views.py` | The health view of the bulletin app |
+| `src/bulletin/urls.py` | Routes of the bulletin app, included at `/`. The health route is `/bulletin/health/` |
+| `src/bulletin/serializers.py` | REST serializers for the bulletin app |
+| `src/bulletin/admin.py` | Admin registrations for the bulletin app. The admin itself is at `/bulletin/m/` |
+| `src/bulletin/ccly_settings.py` | Settings the bulletin app adds, including the admin logo path |
+| `src/bulletin/migrations/` | Migrations of the bulletin app |
+| `src/bulletin/wsgi.py` and `asgi.py` | Entry points of the bulletin app for gunicorn and uvicorn |
+| `src/bulletin/static/img/alaska.png` | Logo of the bulletin app, shown beside the project name in the admin |
 
-Admin login uses two-factor authentication. The first successful password login sends the user to `/<app_name>/m/otp/setup/` to register an authenticator app from a QR code. The authenticator lists that account under the site host. After that setup, one token is enough: the site shows eight one-time backup codes at `/<app_name>/m/otp/backup/`, then Next opens the admin. Save the codes or download them as `<app_name>_recovery_codes.txt`; they are shown once. Later logins ask for the authenticator code at `/<app_name>/m/otp/verify/`. If the phone is lost, a backup code on that page removes the old device and starts setup again. After the new authenticator is confirmed, leftover codes stop working and a new set is shown. A signed-in user can generate a new set from 2FA Recovery codes in the admin header, at `/<app_name>/m/otp/backup/new/`. After the token is accepted, the browser goes to the `next` URL from the login request. Setup, token entry, and the backup-code page have Cancel, which logs the user out. Logout itself does not require a completed TOTP check. Active devices are listed in the admin, with the unused backup-code count; deleting the active device makes the user set up TOTP again on the next admin request. Two-factor authentication applies only to the admin. It can be switched off only when `CCLY_DEBUG=true` and `CCLY_2FA=false`. If `CCLY_2FA=false` and debug is off, `ccly check` fails and the site does not start.
+## gunicorn / uvicorn
 
-The admin signs out when the browser has been idle. The limit is `CCLY_ADMIN_IDLE_SECONDS`, and the default is 30 minutes. Set it to `0` to keep Django's two-week session instead.
-
-### Django commands
-
-Any other command is passed to Django:
+On a production server, install ccly and the published app into a virtual environment. gunicorn and uvicorn are extras of the app, not of ccly, so pick the server when you install the app:
 
 ```bash
-ccly makemigrations
-ccly check
-ccly shell
+python -m venv /opt/bulletin
+/opt/bulletin/bin/pip install --pre ccly
+/opt/bulletin/bin/pip install "/opt/src/bulletin[wsgi]"
 ```
+
+Use `[asgi]` instead of `[wsgi]` for uvicorn. A package already on an index is installed the same way: `pip install "bulletin[wsgi]"`.
+
+Make a site directory, separate from the app, and put the environment there. Set `CCLY_DEBUG=false`, the public host, and the database URL in `.env`. The HTTPS settings are listed below.
+
+```bash
+mkdir -p /srv/bulletin
+cd /srv/bulletin
+/opt/bulletin/bin/ccly init bulletin
+/opt/bulletin/bin/ccly migrate
+/opt/bulletin/bin/ccly collectstatic --noinput
+/opt/bulletin/bin/gunicorn bulletin.wsgi:application --bind 0.0.0.0:8000
+```
+
+The ASGI command, from the same directory, is `uvicorn bulletin.asgi:application --host 0.0.0.0 --port 8000`. The process must be started in the site directory so it reads that `.env`. Put a reverse proxy in front of the bind address and point it at the files in `staticfiles`.
 
 ## Configuration
 

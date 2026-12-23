@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.0a2
+
+### Documentation
+
+- Updated README
+
 ## 0.2.0a1
 
 ### Packaging
