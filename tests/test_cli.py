@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from ccly.cli import local_language_code, local_time_zone, run
-from ccly.scaffold import config_class_name, template_root
+from ccly.scaffold import config_class_name
 
 
 def _forget_app(name: str) -> None:
@@ -61,11 +61,9 @@ def test_create_writes_a_package(tmp_path, monkeypatch):
     assert "my_app" in built
     assert "sphinx_rtd_theme" in built
     assert "Uppercase names" in contributed
-    assert 'CCLY_LOGO = "img/alaska.png"' in contributed
+    assert not any(line.startswith("CCLY_LOGO") for line in contributed.splitlines())
     assert 'env("CCLY_API_KEY", required=True)' in contributed
-    logo = package / "src" / "my_app" / "static" / "img" / "alaska.png"
-    source = template_root() / "static" / "img" / "alaska.png"
-    assert logo.read_bytes() == source.read_bytes()
+    assert not (package / "src" / "my_app" / "static" / "img" / "alaska.png").exists()
 
 
 def test_create_oauth_client_adapts_the_app(tmp_path, monkeypatch):

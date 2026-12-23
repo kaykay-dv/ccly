@@ -9,9 +9,9 @@ A value that differs per deployment is read from the site ``.env`` file.
 fail until the variable is set.
 """
 
-# Static path of the logo beside the project name in the admin navbar.
-# Put a replacement file in this app's static directory and change the path.
-CCLY_LOGO = "img/alaska.png"
+# Optional logo beside the project name in the admin navbar.
+# Put the file in this app's static directory, then set the path.
+# CCLY_LOGO = "img/logo.png"
 
 # from ccly.env import env
 # CCLY_API_KEY = env("CCLY_API_KEY", required=True)

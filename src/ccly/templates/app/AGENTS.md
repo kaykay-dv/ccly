@@ -62,7 +62,7 @@ Values that are the same for every deployment belong in `src/__APP_NAME__/ccly_s
 ```python
 from ccly.env import env
 
-CCLY_LOGO = "img/alaska.png"
+CCLY_LOGO = "img/logo.png"
 CCLY_API_KEY = env("CCLY_API_KEY", required=True)
 EXTERNAL_API_URL = "https://api.example.com"
 INSTALLED_APPS = ["third.party.app"]
@@ -70,7 +70,7 @@ INSTALLED_APPS = ["third.party.app"]
 
 `env` reads a value from the site `.env` file and advertises that variable to ccly. `required=True` makes `ccly check` and server startup fail until the variable is set. Omit `required` and pass a default for an optional value: `env("CCLY_API_KEY", default="")`.
 
-`CCLY_LOGO` is the logo beside the project name in the admin navbar. It is a path relative to this app's `static/` directory. The default file is `static/img/alaska.png`.
+`CCLY_LOGO` is the logo beside the project name in the admin navbar. If it is unset, no logo is shown. To add one, put a file under this app's `static/` directory and set `CCLY_LOGO` to that path.
 
 `INSTALLED_APPS` is not replaced. Those names are appended to the project's list, and a name that is already installed is skipped. Read the resulting values with `django.conf.settings`. Do not import Django settings from `ccly_settings.py`. Per-deployment values stay in the site's `.env` file, which ccly reads.
 
