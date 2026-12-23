@@ -790,7 +790,10 @@ def test_admin_idle_keepalive(site):
     assert response.status_code == 204
     assert response.content == b""
     cookie = response.cookies[settings.SESSION_COOKIE_NAME]
-    assert int(cookie["max-age"]) == settings.SESSION_COOKIE_AGE
+    assert cookie.value
+    # Browser-close expiry omits Max-Age; the idle limit still lives on the server.
+    assert cookie["max-age"] == ""
+    assert settings.SESSION_COOKIE_AGE == settings.CCLY_ADMIN_IDLE_SECONDS
 
 
 def test_expired_admin_session_returns_to_login(site):

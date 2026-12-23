@@ -1,4 +1,5 @@
 import importlib
+import importlib.metadata
 import re
 import sys
 from pathlib import Path
@@ -208,8 +209,18 @@ def test_init_writes_env_without_a_fixed_site_name(tmp_path, monkeypatch, capsys
     assert "CCLY_EMAIL_HOST=" in env
     assert "CCLY_EMAIL_PORT=587" in env
     captured = capsys.readouterr()
-    assert "pip install -e /path/to/bulletin" in captured.err
-    assert "pip install -e /path/to/kbdr" in captured.err
+    missing = []
+    for name in ("bulletin", "kbdr"):
+        try:
+            importlib.metadata.distribution(name)
+        except importlib.metadata.PackageNotFoundError:
+            missing.append(name)
+    if missing:
+        assert "These apps are not installed in this environment:" in captured.err
+        for name in missing:
+            assert f"pip install -e /path/to/{name}" in captured.err
+    else:
+        assert "These apps are not installed" not in captured.err
 
 
 def test_init_uses_the_machine_locale_when_it_can(tmp_path, monkeypatch):
