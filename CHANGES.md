@@ -1,9 +1,16 @@
 # Changes
 
+## 0.2.0a2
+
+### Documentation
+
+- Updated README
+
 ## 0.2.0a1
 
 ### Packaging
 
+- Publishing runs in the test workflow and only after the test matrix succeeds.
 - Build ccly and generated apps with setuptools instead of hatchling.
 - Sphinx and the Read the Docs theme are no longer package dependencies. Generated apps install them from `docs/requirements.txt`.
 - `ccly create` writes `wsgi.py` and `asgi.py`. gunicorn and uvicorn are optional extras (`wsgi` and `asgi`) and are not installed by default.
@@ -11,7 +18,8 @@
 ### Configuration
 
 - `CCLY_STATIC_ROOT` sets the directory `collectstatic` writes. The default is `staticfiles` in the site directory.
-- `CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE` sets Django `SESSION_EXPIRE_AT_BROWSER_CLOSE`. The default is `false`, so a session can survive a browser restart until it expires.
+- `CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE` sets Django `SESSION_EXPIRE_AT_BROWSER_CLOSE`. The default is `true`, so closing the browser ends the session. The idle keepalive test expects a session cookie without Max-Age.
+- The init test checks install hints only for apps that are actually missing from the environment.
 - django-ipware resolves the client IP for rate limiting and login lockout. Forwarded headers are trusted only when `CCLY_IPWARE_PROXY_TRUSTED_IPS` or `CCLY_IPWARE_PROXY_COUNT` is set.
 
 ### Admin
