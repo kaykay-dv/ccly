@@ -6,4 +6,4 @@ Admin is served at `/<app_name>/m/`. The package includes Django REST framework,
 
 ## Changes
 
-When you change files in this repository, document that change in `CHANGES.md` with a short summary of what changed.
+When you change files in this repository, summarize those changes in `CHANGES.md` under the current version listed in `pyproject.toml`.
