@@ -216,6 +216,10 @@ SESSION_COOKIE_DOMAIN = _cookie_domain
 SESSION_COOKIE_PATH = _session_path
 SESSION_COOKIE_SECURE = _cookie_secure
 SESSION_COOKIE_SAMESITE = _session_samesite
+# False keeps the session cookie after the browser closes, until SESSION_COOKIE_AGE.
+SESSION_EXPIRE_AT_BROWSER_CLOSE = _env_bool(
+    "CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE", False
+)
 
 # Seconds without browser activity before the admin signs out. 0 keeps
 # Django's two-week session and does not install the idle script.

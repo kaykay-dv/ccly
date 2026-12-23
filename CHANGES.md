@@ -11,6 +11,7 @@
 ### Configuration
 
 - `CCLY_STATIC_ROOT` sets the directory `collectstatic` writes. The default is `staticfiles` in the site directory.
+- `CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE` sets Django `SESSION_EXPIRE_AT_BROWSER_CLOSE`. The default is `false`, so a session can survive a browser restart until it expires.
 
 ### Admin
 

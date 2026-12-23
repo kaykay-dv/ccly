@@ -145,6 +145,7 @@ def _render_env(app_names: list[str]) -> str:
         "CCLY_CSRF_COOKIE_PATH=/",
         "CCLY_SESSION_COOKIE_SAMESITE=Lax",
         "CCLY_CSRF_COOKIE_SAMESITE=Lax",
+        "CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE=false",
         "",
         "# Sign out of the admin after this many seconds without browser activity. 0 disables.",
         "CCLY_ADMIN_IDLE_SECONDS=1800",

@@ -121,10 +121,11 @@ Set `CCLY_CONN_MAX_AGE` above `0` when the database is not SQLite.
 | `CCLY_CSRF_COOKIE_PATH` | CSRF cookie path | `/` |
 | `CCLY_SESSION_COOKIE_SAMESITE` | `Lax`, `Strict`, or `None` | `Lax` |
 | `CCLY_CSRF_COOKIE_SAMESITE` | `Lax`, `Strict`, or `None` | `Lax` |
+| `CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE` | End the Django session when the browser closes | `false` |
 | `CCLY_COOKIE_SECURE` | Secure flag for the session, CSRF, and language cookies | `false` |
 | `CCLY_ADMIN_IDLE_SECONDS` | Sign out of the admin after this many seconds without browser activity. `0` leaves the two-week session | `1800` |
 
-Activity in a signed-in admin page slides that lifetime forward. The page posts the admin logout form when the browser has been idle for the whole limit, which ends the session. Closing the browser, or leaving it idle with JavaScript turned off, still ends the session when the time runs out. API calls that use this session cookie share the limit. Basic authentication does not.
+Activity in a signed-in admin page slides that lifetime forward. The page posts the admin logout form when the browser has been idle for the whole limit, which ends the session. Closing the browser leaves the session in place until that time runs out, unless `CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE=true`. Leaving the browser idle with JavaScript turned off still ends the session when the time runs out. API calls that use this session cookie share the limit. Basic authentication does not.
 
 The default cache is per process. Point Django at a shared cache when you run more than one process. The cache prefix keeps two sites apart when they share that cache.
 
