@@ -217,9 +217,9 @@ SESSION_COOKIE_DOMAIN = _cookie_domain
 SESSION_COOKIE_PATH = _session_path
 SESSION_COOKIE_SECURE = _cookie_secure
 SESSION_COOKIE_SAMESITE = _session_samesite
-# False keeps the session cookie after the browser closes, until SESSION_COOKIE_AGE.
+# True ends the session when the browser closes.
 SESSION_EXPIRE_AT_BROWSER_CLOSE = _env_bool(
-    "CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE", False
+    "CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE", True
 )
 
 # Seconds without browser activity before the admin signs out. 0 keeps

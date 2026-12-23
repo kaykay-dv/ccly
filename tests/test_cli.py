@@ -195,7 +195,7 @@ def test_init_writes_env_without_a_fixed_site_name(tmp_path, monkeypatch, capsys
     assert f"CCLY_LANGUAGE_COOKIE_NAME=ccly_{site}_language" in env
     assert f"CCLY_CACHE_PREFIX=ccly_{site}" in env
     assert "CCLY_COOKIE_SECURE=false" in env
-    assert "CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE=false" in env
+    assert "CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE=true" in env
     assert "CCLY_SECURE_SSL_REDIRECT=false" in env
     assert "CCLY_SECURE_HSTS_SECONDS=0" in env
     assert "CCLY_SECURE_PROXY_SSL_HEADER=" in env

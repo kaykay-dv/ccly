@@ -11,7 +11,7 @@
 ### Configuration
 
 - `CCLY_STATIC_ROOT` sets the directory `collectstatic` writes. The default is `staticfiles` in the site directory.
-- `CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE` sets Django `SESSION_EXPIRE_AT_BROWSER_CLOSE`. The default is `false`, so a session can survive a browser restart until it expires.
+- `CCLY_SESSION_EXPIRE_AT_BROWSER_CLOSE` sets Django `SESSION_EXPIRE_AT_BROWSER_CLOSE`. The default is `true`, so closing the browser ends the session.
 - django-ipware resolves the client IP for rate limiting and login lockout. Forwarded headers are trusted only when `CCLY_IPWARE_PROXY_TRUSTED_IPS` or `CCLY_IPWARE_PROXY_COUNT` is set.
 
 ### Admin

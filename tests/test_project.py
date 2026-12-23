@@ -151,7 +151,7 @@ def test_site_uses_its_own_cookies_and_local_production_defaults(site):
     assert settings.CCLY_ADMIN_IDLE_SECONDS == 1800
     assert settings.SESSION_COOKIE_AGE == 1800
     assert settings.SESSION_SAVE_EVERY_REQUEST is True
-    assert settings.SESSION_EXPIRE_AT_BROWSER_CLOSE is False
+    assert settings.SESSION_EXPIRE_AT_BROWSER_CLOSE is True
 
     response = site["anonymous"].get(f"/{site['app_name']}/m/login/")
     assert settings.CSRF_COOKIE_NAME in response.cookies
