@@ -178,6 +178,9 @@ Static files are not counted. A request past the rate gets HTTP 403.
 
 Each app that provides a `urls` module is included at `/`. The app chooses its own paths. Admin remains at `/<app_name>/m/`. A new app serves `GET /<app_name>/health/`.
 
+> [!WARNING]
+> A site with more than one app can register the same path twice. The first matching route wins, so overlapping URLs from different apps can hide each other.
+
 ### App settings
 
 An app can also provide `ccly_settings.py`. Uppercase names in that module are added to the Django settings, for example an external API URL:

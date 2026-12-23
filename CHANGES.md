@@ -15,6 +15,7 @@
 ### URLs
 
 - Each app's `urls` module is included at `/`. Admin stays at `/<app_name>/m/`. The generated healthcheck stays at `/<app_name>/health/`.
+- `README.md` warns, in a warning callout, that apps on the same site can register clashing URLs.
 
 ## 0.1.0
 
