@@ -25,7 +25,9 @@ def test_create_writes_a_package(tmp_path, monkeypatch):
     package = tmp_path / "my_app"
     pyproject = (package / "pyproject.toml").read_text(encoding="utf-8")
     assert 'name = "my_app"' in pyproject
-    assert 'only-include = ["src/my_app"]' in pyproject
+    assert 'build-backend = "setuptools.build_meta"' in pyproject
+    assert 'where = ["src"]' in pyproject
+    assert 'my_app = ["static/**/*"]' in pyproject
     apps = (package / "src" / "my_app" / "apps.py").read_text(encoding="utf-8")
     assert f"class {config_class_name('my_app')}(" in apps
     assert 'name = "my_app"' in apps

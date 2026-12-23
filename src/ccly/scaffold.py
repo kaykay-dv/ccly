@@ -123,7 +123,7 @@ def _apply_extras(destination: Path, app_name: str, extras: list[Extra]) -> None
 
 
 def _add_dependencies(source: str, dependencies: list[str]) -> str:
-    marker = "\n]\n\n[tool.hatch.build.targets.wheel]"
+    marker = "\n]\n\n[tool.setuptools.packages.find]"
     if marker not in source:
         raise RuntimeError("pyproject.toml has no dependency list to extend.")
     added = "\n".join(f'    "{dependency}",' for dependency in dependencies)

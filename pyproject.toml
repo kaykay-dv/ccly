@@ -1,6 +1,6 @@
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "ccly"
@@ -41,17 +41,20 @@ Author = "https://github.com/kaykay-dv/"
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
-    "hatchling",
 ]
 
 [project.scripts]
 ccly = "ccly.cli:main"
 
-[tool.hatch.build.targets.wheel]
-only-include = ["src/ccly"]
+[tool.setuptools.packages.find]
+where = ["src"]
 
-[tool.hatch.build.targets.wheel.sources]
-"src/ccly" = "ccly"
+[tool.setuptools.package-data]
+ccly = [
+    "templates/**/*",
+    "templates/**/.*",
+    "project/templates/**/*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

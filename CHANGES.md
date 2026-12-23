@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.0a1
+
+### Packaging
+
+- Build ccly and generated apps with setuptools instead of hatchling.
+
 ## 0.1.0
 
 ### Admin
