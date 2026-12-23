@@ -137,6 +137,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "ccly.project.client_ip.ClientIpMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -259,6 +260,20 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool("CCLY_SECURE_HSTS_INCLUDE_SUBDOMAINS"
 SECURE_HSTS_PRELOAD = _env_bool("CCLY_SECURE_HSTS_PRELOAD", False)
 SECURE_PROXY_SSL_HEADER = _env_proxy_ssl_header("CCLY_SECURE_PROXY_SSL_HEADER")
 USE_X_FORWARDED_HOST = _env_bool("CCLY_USE_X_FORWARDED_HOST", False)
+# Forwarded client IPs are trusted only when a proxy count or trusted proxy is set.
+CCLY_IPWARE_PROXY_TRUSTED_IPS = _env_list("CCLY_IPWARE_PROXY_TRUSTED_IPS", "")
+_proxy_count = os.environ.get("CCLY_IPWARE_PROXY_COUNT", "").strip()
+if _proxy_count:
+    try:
+        CCLY_IPWARE_PROXY_COUNT = int(_proxy_count)
+    except ValueError as exc:
+        raise ImproperlyConfigured(
+            "CCLY_IPWARE_PROXY_COUNT must be an integer."
+        ) from exc
+    if CCLY_IPWARE_PROXY_COUNT < 0:
+        raise ImproperlyConfigured("CCLY_IPWARE_PROXY_COUNT must be 0 or greater.")
+else:
+    CCLY_IPWARE_PROXY_COUNT = None
 
 DEFAULT_FROM_EMAIL = os.environ.get("CCLY_DEFAULT_FROM_EMAIL", "webmaster@localhost")
 _email_backend = _env_text(

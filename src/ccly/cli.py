@@ -159,6 +159,8 @@ def _render_env(app_names: list[str]) -> str:
         "CCLY_SECURE_PROXY_SSL_HEADER=",
         "CCLY_CSRF_TRUSTED_ORIGINS=",
         "CCLY_USE_X_FORWARDED_HOST=false",
+        "CCLY_IPWARE_PROXY_TRUSTED_IPS=",
+        "CCLY_IPWARE_PROXY_COUNT=",
         "",
         "CCLY_EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend",
         "CCLY_DEFAULT_FROM_EMAIL=webmaster@localhost",

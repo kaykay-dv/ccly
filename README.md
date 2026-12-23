@@ -131,7 +131,7 @@ The default cache is per process. Point Django at a shared cache when you run mo
 
 ### HTTPS
 
-For a public HTTPS server, set `CCLY_DEBUG=false`, `CCLY_COOKIE_SECURE=true`, `CCLY_SECURE_SSL_REDIRECT=true`, and `CCLY_SECURE_HSTS_SECONDS=31536000`. Behind a reverse proxy, set `CCLY_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https` and list the public origins in `CCLY_CSRF_TRUSTED_ORIGINS` (for example `https://bulletin.example.com`).
+For a public HTTPS server, set `CCLY_DEBUG=false`, `CCLY_COOKIE_SECURE=true`, `CCLY_SECURE_SSL_REDIRECT=true`, and `CCLY_SECURE_HSTS_SECONDS=31536000`. Behind a reverse proxy, set `CCLY_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https` and list the public origins in `CCLY_CSRF_TRUSTED_ORIGINS` (for example `https://bulletin.example.com`). Also set `CCLY_IPWARE_PROXY_TRUSTED_IPS` to the proxy addresses, or `CCLY_IPWARE_PROXY_COUNT` to the number of proxies in front of Django, so rate limiting and login lockout use the client IP. The proxy must overwrite `X-Forwarded-For`; a client-supplied value must not be passed through. With trusted proxies, that header must list the client and then the trusted proxy hops, for example `203.0.113.10, 10.0.0.2`.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
@@ -142,6 +142,8 @@ For a public HTTPS server, set `CCLY_DEBUG=false`, `CCLY_COOKIE_SECURE=true`, `C
 | `CCLY_SECURE_PROXY_SSL_HEADER` | Proxy HTTPS header, for example `HTTP_X_FORWARDED_PROTO,https` | Empty |
 | `CCLY_CSRF_TRUSTED_ORIGINS` | Comma-separated origins, including the scheme | Empty |
 | `CCLY_USE_X_FORWARDED_HOST` | Trust `X-Forwarded-Host` from a proxy | `false` |
+| `CCLY_IPWARE_PROXY_TRUSTED_IPS` | Comma-separated proxy IPs or CIDRs whose `X-Forwarded-For` is trusted | Empty |
+| `CCLY_IPWARE_PROXY_COUNT` | Number of proxies in front of Django. Empty leaves forwarded headers untrusted | Empty |
 
 ### Email
 
@@ -169,7 +171,7 @@ To send mail, set `CCLY_EMAIL_BACKEND` to `django.core.mail.backends.smtp.EmailB
 
 Static files are not counted. A request past the rate gets HTTP 403.
 
-`CCLY_RATELIMIT_IP_META_KEY` is optional. Set it to the request header your proxy uses, such as `HTTP_X_FORWARDED_FOR`, when `REMOTE_ADDR` is not the client.
+Anonymous requests are counted by client IP. With no proxy settings, that address is `REMOTE_ADDR`. Behind a reverse proxy, set `CCLY_IPWARE_PROXY_TRUSTED_IPS` or `CCLY_IPWARE_PROXY_COUNT` so the client address comes from `X-Forwarded-For`. `CCLY_RATELIMIT_IP_META_KEY` remains available for an unusual header or callable.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |

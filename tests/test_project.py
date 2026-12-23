@@ -838,6 +838,80 @@ def test_admin_header_links_to_openapi(site):
     assert ">OpenAPI<" not in password_body
 
 
+def _apply_client_ip(remote_addr: str, forwarded_for: str | None = None):
+    from django.test import RequestFactory
+
+    from ccly.project.client_ip import ClientIpMiddleware
+
+    extra = {"REMOTE_ADDR": remote_addr}
+    if forwarded_for is not None:
+        extra["HTTP_X_FORWARDED_FOR"] = forwarded_for
+    request = RequestFactory().get("/", **extra)
+    ClientIpMiddleware(lambda req: req)(request)
+    return request.META["REMOTE_ADDR"]
+
+
+def test_client_ip_ignores_a_spoofed_forwarded_header(site):
+    from django.conf import settings
+
+    assert settings.MIDDLEWARE[0] == "ccly.project.client_ip.ClientIpMiddleware"
+    assert settings.CCLY_IPWARE_PROXY_TRUSTED_IPS == []
+    assert settings.CCLY_IPWARE_PROXY_COUNT is None
+    assert _apply_client_ip("127.0.0.1", "203.0.113.10") == "127.0.0.1"
+
+
+def test_client_ip_uses_the_forwarded_client_behind_a_trusted_proxy(site):
+    from django.test import override_settings
+
+    with override_settings(CCLY_IPWARE_PROXY_TRUSTED_IPS=["10.0.0.2"]):
+        assert (
+            _apply_client_ip("10.0.0.2", "203.0.113.10, 10.0.0.2") == "203.0.113.10"
+        )
+
+
+def test_client_ip_rejects_a_forwarded_header_from_an_untrusted_peer(site):
+    from django.test import override_settings
+
+    with override_settings(CCLY_IPWARE_PROXY_TRUSTED_IPS=["10.0.0.2"]):
+        assert (
+            _apply_client_ip("198.51.100.9", "203.0.113.10, 198.51.100.9")
+            == "198.51.100.9"
+        )
+
+
+def test_ratelimit_counts_clients_separately_behind_a_trusted_proxy(site):
+    from django.core.cache import cache
+    from django.test import override_settings
+
+    health = f"/{site['app_name']}/health/"
+    cache.clear()
+    try:
+        with override_settings(
+            CCLY_RATELIMIT_RATE="1/m",
+            CCLY_IPWARE_PROXY_TRUSTED_IPS=["10.0.0.2"],
+        ):
+            first = site["anonymous"].get(
+                health,
+                REMOTE_ADDR="10.0.0.2",
+                HTTP_X_FORWARDED_FOR="203.0.113.10, 10.0.0.2",
+            )
+            other = site["anonymous"].get(
+                health,
+                REMOTE_ADDR="10.0.0.2",
+                HTTP_X_FORWARDED_FOR="203.0.113.11, 10.0.0.2",
+            )
+            again = site["anonymous"].get(
+                health,
+                REMOTE_ADDR="10.0.0.2",
+                HTTP_X_FORWARDED_FOR="203.0.113.10, 10.0.0.2",
+            )
+        assert first.status_code == 200
+        assert other.status_code == 200
+        assert again.status_code == 403
+    finally:
+        cache.clear()
+
+
 def test_ratelimit_uses_env_defaults_and_blocks_past_the_rate(site):
     from django.conf import settings
     from django.core.cache import cache
