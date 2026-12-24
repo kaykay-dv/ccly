@@ -119,8 +119,8 @@ CCLY_APPS = _env_list("CCLY_APPS", "")
 _site_name = os.environ.get("CCLY_SITE_NAME", "")
 CCLY_SITE_TITLE = site_title(CCLY_APPS, _site_name)
 CCLY_HEADER_PARTS = header_parts(CCLY_APPS, _site_name)
-# An app replaces this by setting CCLY_LOGO in its ccly_settings module.
-CCLY_LOGO = "img/alaska.png"
+# An app sets this in its ccly_settings module. Empty means no logo.
+CCLY_LOGO = ""
 
 INSTALLED_APPS = [
     "ccly.project.apps.CclyProjectConfig",

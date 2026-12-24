@@ -687,12 +687,9 @@ def test_login_uses_the_package_name_and_password_reset(site):
 
 def test_admin_navbar_shows_the_logo_beside_the_project_name(site):
     from django.conf import settings
-    from django.contrib.staticfiles.finders import find
+    from django.test import override_settings
 
-    assert settings.CCLY_LOGO == "img/alaska.png"
-    found = find("img/alaska.png")
-    assert found is not None
-    assert Path(found).read_bytes().startswith(b"\x89PNG")
+    assert settings.CCLY_LOGO == ""
 
     response = site["staff"].get(f"/{site['app_name']}/m/")
     body = response.content.decode()
@@ -700,13 +697,21 @@ def test_admin_navbar_shows_the_logo_beside_the_project_name(site):
     start = body.index('id="site-name"')
     brand = body[start : body.index("</div>", start)]
     # The app name also appears in the admin URL, so check the visible label.
-    logo = brand.index('class="ccly-logo"')
     name = brand.index(f'class="ccly-brand-part">{site["app_name"]}')
     debug = brand.index('class="ccly-debug">DEBUG')
-    assert logo < name < debug
+    assert name < debug
+    assert 'class="ccly-logo"' not in brand
     assert 'class="ccly-version"' not in brand
     assert "0.1.0" not in brand
-    assert 'src="/static/img/alaska.png"' in brand
+
+    with override_settings(CCLY_LOGO="img/logo.png"):
+        branded = site["staff"].get(f"/{site['app_name']}/m/").content.decode()
+    branded_start = branded.index('id="site-name"')
+    branded_brand = branded[branded_start : branded.index("</div>", branded_start)]
+    logo = branded_brand.index('class="ccly-logo"')
+    branded_name = branded_brand.index(f'class="ccly-brand-part">{site["app_name"]}')
+    assert logo < branded_name
+    assert 'src="/static/img/logo.png"' in branded_brand
     footer = body[body.index('id="footer"') :]
     assert f'class="ccly-footer-part">{site["app_name"]} 0.1.0' in footer
     login = site["anonymous"].get(f"/{site['app_name']}/m/login/")
@@ -931,7 +936,7 @@ def test_ratelimit_uses_env_defaults_and_blocks_past_the_rate(site):
         with override_settings(CCLY_RATELIMIT_RATE="1/m"):
             first = site["anonymous"].get(health)
             second = site["anonymous"].get(health)
-            static = site["anonymous"].get("/static/img/alaska.png")
+            static = site["anonymous"].get("/static/admin/css/base.css")
         assert first.status_code == 200
         assert second.status_code == 403
         assert static.status_code != 403

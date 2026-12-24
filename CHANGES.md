@@ -1,5 +1,22 @@
 # Changes
 
+## 0.2.0a3
+
+### Packaging
+
+- The Alaska logo is removed. The admin shows a logo only when an app sets `CCLY_LOGO`.
+
+### Documentation
+
+- Removed the Alaska logo from `README.md`. The relative image path does not resolve outside GitHub.
+- The Quick start URLs say what the admin, OpenAPI docs, schema, and health endpoints do.
+- The README and generated `AGENTS.md` say the admin shows a logo only when the app sets `CCLY_LOGO`.
+- The Create an app and Start a site sections in `README.md` are shorter and no longer repeat the Quick start.
+- The generated app layout in `README.md` uses tree lines so each directory level is visible.
+- The Create an app table says bulletin tests belong in `tests/`.
+- Supported features in `README.md` lists two-factor authentication and Sphinx documentation.
+- `README.md` has a ccly_settings.py section covering app settings and `env`.
+
 ## 0.2.0a2
 
 ### Documentation

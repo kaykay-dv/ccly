@@ -1,16 +1,18 @@
 # ccly
 
-![Alaska](src/ccly/templates/app/static/img/alaska.png)
-
 ccly (pronounced like "Cicely") is a shared Django runtime for running microservices as standalone Python packages. Scaffold an app with ccly create, run it in a .env-configured site directory with ccly init, and get DRF, OpenAPI, 2FA, rate limiting, and optional OAuth 2 out of the box.
+
+The name is a nod to Cicely, Alaska, the small fictional town from [Northern Exposure](https://en.wikipedia.org/wiki/Northern_Exposure). Like the town itself—a remote, self-contained community that shares one set of essentials while letting its residents stay independent—ccly gives standalone Django apps a single shared runtime to live in.
 
 ## Supported features
 
-- Admin at `/<app_name>/m/`, with password reset and two-factor authentication
+- Admin at `/<app_name>/m/`, with password reset
+- Two-factor authentication for the admin, with TOTP and recovery codes. On by default
 - Django REST framework and an OpenAPI document (drf-spectacular)
 - Login lockout after repeated failed attempts (django-axes)
 - Rate limiting, 60 requests a minute by default (django-ratelimit)
 - Separate cookie and cache names, so two sites can share a domain
+- Sphinx documentation with the Read the Docs theme, written by `ccly create`
 - Optional OpenID Connect client and OAuth 2 identity provider
 
 ## Quick start
@@ -35,63 +37,50 @@ ccly runserver
 
 `ccly ini` is an alias of `ccly init`. Pass `--force` to replace an existing `.env`.
 
-- Admin: http://127.0.0.1:8000/bulletin/m/
-- OpenAPI docs: http://127.0.0.1:8000/api/docs/
-- Schema: http://127.0.0.1:8000/api/schema/
-- Health: http://127.0.0.1:8000/bulletin/health/
+- Admin: http://127.0.0.1:8000/bulletin/m/ — sign in to manage the bulletin app
+- OpenAPI docs: http://127.0.0.1:8000/api/docs/ — browse and try the API
+- Schema: http://127.0.0.1:8000/api/schema/ — the OpenAPI document for the API
+- Health: http://127.0.0.1:8000/bulletin/health/ — returns the JSON string `"OK"` when the app is up
 
 ## Create an app
 
-`ccly create` writes a src-layout package, including `AGENTS.md` and a Sphinx project that uses the Read the Docs theme. The HTML is built into `docs/_build/html/`. The app includes `GET /bulletin/health/`, which returns the JSON string `"OK"`. It also writes `wsgi.py` and `asgi.py`. gunicorn and uvicorn are optional extras and are not installed by default.
-
-## Start a site
-
-`ccly create bulletin` writes the app. `ccly init` writes the site in the current directory, which is separate from the app: a `.env` file that names the apps to load. The default database is `db.sqlite3` in that same directory, and `collectstatic` writes to `staticfiles` there. Run `ccly migrate`, `ccly createsuperuser`, and `ccly runserver` from the site directory. Any other name is passed through to Django.
-
-`ccly create bulletin` produces this layout:
+`ccly create bulletin` writes this src-layout package:
 
 ```text
 bulletin/
-  pyproject.toml
-  README.md
-  AGENTS.md
-  docs/
-    conf.py
-    index.rst
-    requirements.txt
-    _build/html/
-  tests/
-    test_health.py
-  src/bulletin/
-    apps.py
-    models.py
-    views.py
-    urls.py
-    serializers.py
-    admin.py
-    ccly_settings.py
-    migrations/
-    wsgi.py
-    asgi.py
-    static/img/alaska.png
+├── pyproject.toml
+├── README.md
+├── AGENTS.md
+├── docs/
+├── tests/
+│   └── test_health.py
+└── src/
+    └── bulletin/
+        ├── models.py
+        ├── views.py
+        ├── urls.py
+        ├── serializers.py
+        ├── admin.py
+        ├── ccly_settings.py
+        ├── migrations/
+        ├── wsgi.py
+        └── asgi.py
 ```
 
 | Path | What it is |
 | --- | --- |
-| `pyproject.toml` | Package name, version, and optional `wsgi` and `asgi` extras of the bulletin app |
+| `pyproject.toml` | Package metadata, plus optional `wsgi` and `asgi` extras |
 | `README.md` | How to install the bulletin app |
 | `AGENTS.md` | Instructions for agents working with the bulletin app |
-| `docs/` | Sphinx project of the bulletin app. HTML is in `docs/_build/html/` when Sphinx is installed |
-| `tests/test_health.py` | Check for `GET /bulletin/health/` of the bulletin app |
-| `src/bulletin/models.py` | Models for the bulletin app |
-| `src/bulletin/views.py` | The health view of the bulletin app |
-| `src/bulletin/urls.py` | Routes of the bulletin app, included at `/`. The health route is `/bulletin/health/` |
-| `src/bulletin/serializers.py` | REST serializers for the bulletin app |
-| `src/bulletin/admin.py` | Admin registrations for the bulletin app. The admin itself is at `/bulletin/m/` |
-| `src/bulletin/ccly_settings.py` | Settings the bulletin app adds, including the admin logo path |
-| `src/bulletin/migrations/` | Migrations of the bulletin app |
-| `src/bulletin/wsgi.py` and `asgi.py` | Entry points of the bulletin app for gunicorn and uvicorn |
-| `src/bulletin/static/img/alaska.png` | Logo of the bulletin app, shown beside the project name in the admin |
+| `docs/` | Sphinx project. HTML lands in `docs/_build/html/` when Sphinx is installed |
+| `tests/` | Tests for the bulletin app. The generated check is `test_health.py`, for `GET /bulletin/health/` |
+| `src/bulletin/` | Models, views, routes, serializers, admin, settings, and migrations |
+| `ccly_settings.py` | Settings this app adds. See ccly_settings.py below |
+| `wsgi.py` and `asgi.py` | Entry points for gunicorn and uvicorn |
+
+## Start a site
+
+`ccly init` writes a `.env` in the current directory, separate from the app. That file names the apps to load. The default database is `db.sqlite3` there, and `collectstatic` writes `staticfiles`. Run Django commands from the site directory. Names other than `init` are passed through to Django.
 
 ## gunicorn / uvicorn
 
@@ -221,33 +210,37 @@ Each app that provides a `urls` module is included at `/`. The app chooses its o
 > [!WARNING]
 > A site with more than one app can register the same path twice. The first matching route wins, so overlapping URLs from different apps can hide each other.
 
-### App settings
+## ccly_settings.py
 
-An app can also provide `ccly_settings.py`. Uppercase names in that module are added to the Django settings, for example an external API URL:
+An app adds its own Django settings in `src/<app>/ccly_settings.py`. ccly loads the site `.env`, then copies every uppercase name from that module into the project settings. Read the result with `django.conf.settings`. Do not import Django settings from `ccly_settings.py`.
+
+A value that is the same for every deployment is a constant in that file:
 
 ```python
 EXTERNAL_API_URL = "https://api.example.com"
+CCLY_LOGO = "img/logo.png"
 ```
 
-A later app replaces a value that ccly, or an earlier app, already set. `INSTALLED_APPS` is extended instead: names from the app are appended, and names already present stay where they are.
+`CCLY_LOGO` is the static path of the image shown to the left of the project name in the admin. If no app sets it, the admin shows no logo. Put the file under the app's `static/` directory.
+
+A later app replaces a name that ccly, or an earlier app, already set. `INSTALLED_APPS`, `MIDDLEWARE`, and `AUTHENTICATION_BACKENDS` are appended instead. Names already present stay where they are. `axes.middleware.AxesMiddleware` stays last.
 
 ```python
 INSTALLED_APPS = ["third.party.app"]
 ```
 
-### Environment settings
+### Values from `.env`
 
-A setting that belongs to the app, but must be configured per site, is read from `.env` with `env`. ccly records each call. Startup fails when a required variable is missing or blank:
+A value that belongs to the app, but changes per site, is read with `env`. ccly has already loaded the site `.env` when `ccly_settings.py` is imported. Each call records the variable name.
 
 ```python
 from ccly.env import env
 
 CCLY_API_KEY = env("CCLY_API_KEY", required=True)
+CCLY_TIMEOUT = env("CCLY_TIMEOUT", default="30")
 ```
 
-### Logo
-
-`CCLY_LOGO` is the static path of the image shown to the left of the project name in the admin. A new app sets it to `img/alaska.png` and ships that file in `src/<app>/static/img`. Change the setting, and add the new file under `static/`, to use another logo.
+`required=True` makes `ccly check` and server startup fail until the variable is set and not blank. A required call cannot take a default. An optional call returns `default` when the variable is missing or blank. Add the app's variables to the site `.env` file. `ccly init` writes the ccly variables; it does not invent values for the app.
 
 ## Extras
 
